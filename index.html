@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Body Check Sheet｜サロン専用ボディチェック＆購入管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      background-color: #faf7f5;
+      color: #2c2523;
+      margin: 0;
+      padding-bottom: 120px;
+    }
+    body.keypad-open { padding-bottom: 330px; }
+    .num-cell {
+      transition: all 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .num-cell.active {
+      border-color: #b45309 !important;
+      background-color: #fef3c7 !important;
+      box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.25);
+    }
+    .tab-btn.active {
+      background-color: #7c2d12;
+      color: #ffffff;
+      border-color: #7c2d12;
+    }
+    .confirmed-card {
+      border-color: #d97706 !important;
+      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%) !important;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.12);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; padding-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- デモ見本モードバナー -->
+  <div id="demoBanner" class="hidden bg-amber-600 text-white px-4 py-2.5 text-sm font-bold flex items-center justify-between sticky top-0 z-50 shadow-md no-print">
+    <span>✨ お客様説明用の「見本データ（山田 花子 様）」を表示中（元のデータは安全に保護されています）</span>
+    <button onclick="exitDemoMode()" class="bg-white text-amber-800 px-3 py-1 rounded-full text-xs font-bold shadow hover:bg-amber-50 shrink-0 ml-2">
+      ✕ 見本を終了して戻る
+    </button>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-sm no-print" id="mainHeader">
+    <div class="max-w-4xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-stone-800 tracking-tight flex items-center gap-1.5">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-700"></span>
+          Body Check Sheet
+        </h1>
+        <p class="text-[11px] text-stone-500">サロン専用 採寸・体型バランス・購入管理シート</p>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap justify-end">
+        <button onclick="enterDemoMode()" id="btnDemo" class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100">
+          ✨ 見本表示
+        </button>
+        <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-lg bg-stone-100 border border-stone-300 text-stone-700 text-xs font-bold hover:bg-stone-200">
+          ⚙ 名前設定
+        </button>
+        <button onclick="resetCurrentCustomer()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold hover:bg-rose-100">
+          新規クリア
+        </button>
+      </div>
+    </div>
+
+    <!-- ナビゲーションタブ -->
+    <nav class="max-w-4xl mx-auto px-3 pb-2 grid grid-cols-4 gap-1.5">
+      <button onclick="switchTab('input')" id="tab-input" class="tab-btn active py-2 px-1 rounded-lg border border-stone-300 text-xs sm:text-sm font-bold text-center transition">
+        1. 数値入力
+      </button>
+      <button onclick="switchTab('chart')" id="tab-chart" class="tab-btn py-2 px-1 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs sm:text-sm font-bold text-center transition">
+        2. グラフ・体型
+      </button>
+      <button onclick="switchTab('history')" id="tab-history" class="tab-btn py-2 px-1 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs sm:text-sm font-bold text-center transition">
+        3. 変化履歴
+      </button>
+      <button onclick="switchTab('recommend')" id="tab-recommend" class="tab-btn py-2 px-1 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs sm:text-sm font-bold text-center transition relative">
+        4. サイズ・購入
+        <span id="cartBadge" class="hidden absolute -top-1.5 -right-1 bg-amber-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-3 pt-4 space-y-4">
+
+    <!-- ==================== TAB 1: 数値入力 ==================== -->
+    <section id="panel-input" class="space-y-4">
+
+      <!-- お客様・スタッフ情報カード -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
+        <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+          <h2 class="text-sm font-bold text-stone-800">お客様・スタッフ情報</h2>
+          <input type="date" id="measureDate" onchange="saveState()" class="text-xs border border-stone-300 rounded-lg px-2 py-1 bg-stone-50 font-medium" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">お客様のお名前（様）</label>
+            <input type="text" id="customerName" oninput="saveState()" placeholder="例：山田 花子"
+              class="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-base font-bold bg-stone-50 focus:bg-white focus:border-amber-700 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">年齢・メモ（任意）</label>
+            <input type="text" id="customerMemo" oninput="saveState()" placeholder="例：48歳 / 産後ケア・冷え対策"
+              class="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-sm bg-stone-50 focus:bg-white focus:border-amber-700 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <!-- アドバイザー名（自動記憶） -->
+          <div class="bg-amber-50/60 p-3 rounded-xl border border-amber-200/80">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-amber-950">アドバイザー名（自分の名前）</label>
+              <label class="flex items-center gap-1 text-[11px] text-amber-900 font-bold cursor-pointer">
+                <input type="checkbox" id="pinAdvisor" checked onchange="onAdvisorChange()" class="accent-amber-700" />
+                次回も自動表示
+              </label>
+            </div>
+            <input type="text" id="advisorName" oninput="onAdvisorChange()" placeholder="自分の名前を入力すると自動記憶"
+              class="w-full border border-amber-300 rounded-lg px-3 py-2 text-sm font-bold bg-white focus:border-amber-700 outline-none" />
+            <p class="text-[10px] text-amber-800 mt-1">※「新規クリア」を押してもこの名前は消えずに残ります</p>
+          </div>
+
+          <!-- 担当者名（履歴からワンタップ選択） -->
+          <div class="bg-stone-50 p-3 rounded-xl border border-stone-200">
+            <label class="block text-xs font-bold text-stone-700 mb-1">担当者名（紹介者・サロン担当）</label>
+            <input type="text" id="managerName" oninput="onManagerInput()" onblur="registerManagerFromInput()" placeholder="入力すると次回からボタン選択可"
+              class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm font-bold bg-white focus:border-amber-700 outline-none" />
+            <div id="managerChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 基本数値（身長・体重） -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-stone-800">基本データ（タップして下のテンキーで入力）</h2>
+          <span id="idealSummaryBadge" class="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">身長を入力すると理想値計算</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">身長 (cm)</label>
+            <div id="cell-height" onclick="focusField('height', '身長 (cm)')"
+              class="num-cell w-full border-2 border-stone-300 rounded-xl px-3 py-2.5 text-lg font-bold text-right bg-stone-50 flex items-center justify-between">
+              <span class="text-xs text-stone-400 font-normal">必須</span>
+              <span id="val-height" class="text-stone-800">--</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">体重 (kg)</label>
+            <div id="cell-weight" onclick="focusField('weight', '体重 (kg)')"
+              class="num-cell w-full border-2 border-stone-300 rounded-xl px-3 py-2.5 text-

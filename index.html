@@ -38,4 +38,814 @@
         <button onclick="resetCurrentCustomer()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">新規クリア</button>
       </div>
     </div>
-    <nav class="max-w-4xl mx-auto px-3 pb-2 grid grid-cols-4
+    <nav class="max-w-4xl mx-auto px-3 pb-2 grid grid-cols-4 gap-1.5">
+      <button onclick="switchTab('input')" id="tab-input" class="tab-btn active py-2 px-1 rounded-lg border border-stone-300 text-xs sm:text-sm font-bold text-center">1. 数値入力</button>
+      <button onclick="switchTab('chart')" id="tab-chart" class="tab-btn py-2 px-1 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs sm:text-sm font-bold text-center">2. グラフ・体型</button>
+      <button onclick="switchTab('history')" id="tab-history" class="tab-btn py-2 px-1 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs sm:text-sm font-bold text-center">3. 変化履歴</button>
+      <button onclick="switchTab('recommend')" id="tab-recommend" class="tab-btn py-2 px-1 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs sm:text-sm font-bold text-center relative">
+        4. サイズ・購入
+        <span id="cartBadge" class="hidden absolute -top-1.5 -right-1 bg-amber-600 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-3 pt-4 space-y-4">
+    <!-- TAB 1 -->
+    <section id="panel-input" class="space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
+        <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+          <h2 class="text-sm font-bold text-stone-800">お客様・スタッフ情報</h2>
+          <input type="date" id="measureDate" onchange="saveState()" class="text-xs border border-stone-300 rounded-lg px-2 py-1 bg-stone-50 font-medium" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">お客様のお名前（様）</label>
+            <input type="text" id="customerName" oninput="saveState()" placeholder="例：山田 花子" class="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-base font-bold bg-stone-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">年齢・メモ（任意）</label>
+            <input type="text" id="customerMemo" oninput="saveState()" placeholder="例：48歳 / 産後ケア・冷え対策" class="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-sm bg-stone-50" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="bg-amber-50/60 p-3 rounded-xl border border-amber-200/80">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-amber-950">アドバイザー名（自分の名前）</label>
+              <label class="flex items-center gap-1 text-[11px] text-amber-900 font-bold cursor-pointer">
+                <input type="checkbox" id="pinAdvisor" checked onchange="onAdvisorChange()" class="accent-amber-700" />次回も自動表示
+              </label>
+            </div>
+            <input type="text" id="advisorName" oninput="onAdvisorChange()" placeholder="自分の名前を入力すると自動記憶" class="w-full border border-amber-300 rounded-lg px-3 py-2 text-sm font-bold bg-white" />
+            <p class="text-[10px] text-amber-800 mt-1">※「新規クリア」を押してもこの名前は消えずに残ります</p>
+          </div>
+          <div class="bg-stone-50 p-3 rounded-xl border border-stone-200">
+            <label class="block text-xs font-bold text-stone-700 mb-1">担当者名（紹介者・サロン担当）</label>
+            <input type="text" id="managerName" oninput="onManagerInput()" onblur="registerManagerFromInput()" placeholder="入力すると次回からボタン選択可" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm font-bold bg-white" />
+            <div id="managerChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-stone-800">基本データ（タップして下のテンキーで入力）</h2>
+          <span id="idealSummaryBadge" class="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">身長を入力すると理想値計算</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">身長 (cm)</label>
+            <div id="cell-height" onclick="focusField('height', '身長 (cm)')" class="num-cell w-full border-2 border-stone-300 rounded-xl px-3 py-2.5 text-lg font-bold text-right bg-stone-50 flex items-center justify-between">
+              <span class="text-xs text-stone-400 font-normal">必須</span>
+              <span id="val-height" class="text-stone-800">--</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">体重 (kg)</label>
+            <div id="cell-weight" onclick="focusField('weight', '体重 (kg)')" class="num-cell w-full border-2 border-stone-300 rounded-xl px-3 py-2.5 text-lg font-bold text-right bg-stone-50 flex items-center justify-between">
+              <span class="text-xs text-stone-400 font-normal">任意</span>
+              <span id="val-weight" class="text-stone-800">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-stone-800">部位別採寸 (cm)</h2>
+            <p class="text-[11px] text-stone-500">枠をタップ → 下のテンキーで入力 →「次へ ↓」で自動移動</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="copyCurrentToAfter()" class="px-3 py-1.5 rounded-lg bg-amber-700 text-white text-xs font-bold shadow-sm">現在 → 着後へコピー</button>
+            <button id="btnUndoCopy" onclick="undoCopyAfter()" class="hidden px-2.5 py-1.5 rounded-lg bg-stone-200 text-stone-700 text-xs font-bold">元に戻す</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b-2 border-stone-200 text-xs text-stone-600 bg-stone-50">
+                <th class="py-2 px-2 font-bold">測定部位</th>
+                <th class="py-2 px-1 text-center font-bold text-amber-800">理想</th>
+                <th class="py-2 px-1.5 text-center font-bold text-stone-800 w-24">現在サイズ</th>
+                <th class="py-2 px-1.5 text-center font-bold text-rose-800 w-24">試着後(着後)</th>
+                <th class="py-2 px-1 text-center font-bold text-stone-500">変化</th>
+              </tr>
+            </thead>
+            <tbody id="measureTableBody" class="divide-y divide-stone-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-2.5">
+        <h3 class="text-xs font-bold text-stone-600">記録の保存・担当者への引き継ぎ</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="saveToHistory()" class="w-full py-3 px-4 rounded-xl bg-stone-800 text-white font-bold text-sm shadow">STEP 1：本日の採寸・購入内容を履歴に保存</button>
+          <button onclick="exportJsonFile()" class="w-full py-3 px-4 rounded-xl bg-emerald-700 text-white font-bold text-sm shadow">STEP 2：担当者へ送信するデータを作成</button>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <label class="text-xs font-bold text-amber-800 underline cursor-pointer">
+            📂 受け取ったお客様データ(.json)を読み込む
+            <input type="file" accept=".json,application/json" onchange="importJsonFile(event)" class="hidden" />
+          </label>
+          <button onclick="window.print()" class="text-xs font-bold text-stone-600 underline">🖨 印刷 / PDF保存</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="panel-chart" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <h2 class="text-sm font-bold text-stone-800 mb-2">8項目 体型バランス比較（理想・現在・着後）</h2>
+        <div class="flex items-center justify-center gap-4 text-xs font-bold mb-2">
+          <span class="text-amber-700">--- 理想バランス</span>
+          <span class="text-stone-700">● 現在</span>
+          <span class="text-rose-700">● 試着後</span>
+        </div>
+        <div class="flex justify-center"><svg id="radarSvg" viewBox="0 0 360 340" class="w-full max-w-md h-auto"></svg></div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <h2 class="text-sm font-bold text-stone-800 mb-1">プロポーション図（左：側面 ／ 右：正面）</h2>
+        <p class="text-xs text-stone-500 mb-3">現在（グレー）と試着後（ピンク）の高さ位置・ライン変化を比較します。</p>
+        <div class="grid grid-cols-2 gap-3 bg-stone-50 rounded-xl p-3 border border-stone-200">
+          <div class="text-center">
+            <div class="text-xs font-bold text-stone-700 mb-1">側面（高さ比率）</div>
+            <svg id="sideBodySvg" viewBox="0 0 175 275" class="w-full max-w-[165px] mx-auto h-auto"></svg>
+          </div>
+          <div class="text-center border-l border-stone-200 pl-2">
+            <div class="text-xs font-bold text-stone-700 mb-1">正面（横幅比率）</div>
+            <svg id="frontBodySvg" viewBox="0 0 175 275" class="w-full max-w-[165px] mx-auto h-auto"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="panel-history" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <h2 class="text-sm font-bold text-stone-800 mb-1">定期採寸ログ（時系列の変化）</h2>
+        <p class="text-xs text-stone-500 mb-3">「STEP 1：本日の採寸・購入内容を履歴に保存」で蓄積されます</p>
+        <div id="measurementHistoryList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="panel-recommend" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-amber-500/80 space-y-3">
+        <div class="flex items-center justify-between border-b border-amber-100 pb-2">
+          <h2 class="text-sm sm:text-base font-bold text-amber-950">🛍 今回の購入予定リスト</h2>
+          <span id="currentOrderCount" class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">0点選択中</span>
+        </div>
+        <div id="currentOrderList" class="space-y-2 text-sm"></div>
+        <div id="currentOrderFooter" class="hidden pt-2 border-t border-stone-200 space-y-2.5">
+          <div class="flex items-center justify-between text-base font-bold text-stone-900">
+            <span>今回のお買い上げ合計（税込）</span>
+            <span id="currentOrderTotal" class="text-lg text-amber-800">¥0</span>
+          </div>
+          <button onclick="commitCurrentOrderToPast()" class="w-full py-3 rounded-xl bg-amber-700 text-white font-bold text-sm shadow">✓ この内容を購入履歴（過去リスト）に確定・保存する</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-sm font-bold text-stone-800">シリーズ別 おすすめサイズ＆サイズ確定</h2>
+          <label class="flex items-center gap-1.5 text-xs font-bold text-amber-900 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-300 cursor-pointer">
+            <input type="checkbox" id="filterConfirmedOnly" onchange="renderCatalog()" class="accent-amber-700" />サイズ確定済みのみ表示
+          </label>
+        </div>
+        <div class="relative">
+          <input type="text" id="catalogSearch" oninput="renderCatalog()" placeholder="🔍 商品名・品番で検索（例：101、ガードル、スパッツ、メンズ）" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-xs bg-stone-50" />
+        </div>
+        <div id="seriesTabs" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+        <div id="catalogList" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
+        <h2 class="text-sm font-bold text-stone-800 border-b border-stone-100 pb-2">📋 過去の購入一覧リスト</h2>
+        <div id="pastPurchaseList" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- カスタムテンキー -->
+  <div id="customKeypad" class="hidden fixed bottom-0 left-0 right-0 bg-stone-900 text-white z-50 shadow-2xl border-t border-stone-700 no-print">
+    <div class="max-w-lg mx-auto p-2.5">
+      <div class="flex items-center justify-between bg-stone-800 rounded-xl px-3 py-2 mb-2 border border-stone-700">
+        <div>
+          <div id="kpFieldLabel" class="text-xs font-bold text-amber-400">身長 (cm)</div>
+          <div class="text-[10px] text-stone-400">数字を押して「次へ ↓」で自動移動</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="kpDisplayValue" class="text-2xl font-bold text-white font-mono">0</span>
+          <span class="text-xs text-stone-400">cm/kg</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button onclick="kpPress('7')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">7</button>
+        <button onclick="kpPress('8')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">8</button>
+        <button onclick="kpPress('9')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">9</button>
+        <button onclick="kpBackspace()" class="py-3 rounded-xl bg-stone-600 active:bg-stone-500 text-sm font-bold">⌫ 1文字消す</button>
+        <button onclick="kpPress('4')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">4</button>
+        <button onclick="kpPress('5')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">5</button>
+        <button onclick="kpPress('6')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">6</button>
+        <button onclick="kpClear()" class="py-3 rounded-xl bg-rose-900/80 active:bg-rose-800 text-sm font-bold text-rose-100">クリア</button>
+        <button onclick="kpPress('1')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">1</button>
+        <button onclick="kpPress('2')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">2</button>
+        <button onclick="kpPress('3')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">3</button>
+        <button onclick="closeKeypad()" class="py-3 rounded-xl bg-stone-600 active:bg-stone-500 text-xs font-bold">閉じる ✕</button>
+        <button onclick="kpPress('0')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">0</button>
+        <button onclick="kpPress('.')" class="py-3 rounded-xl bg-stone-700 active:bg-stone-600 text-xl font-bold">.</button>
+        <button onclick="kpNextField()" class="col-span-2 py-3 rounded-xl bg-amber-600 active:bg-amber-500 text-base font-bold text-white shadow">次へ ↓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 名前設定モーダル -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-stone-200 pb-2">
+        <h3 class="text-base font-bold text-stone-800">⚙ アドバイザー・担当者名の事前登録</h3>
+        <button onclick="closeSettingsModal()" class="text-stone-500 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">自分のアドバイザー名（常に自動表示）</label>
+          <input type="text" id="modalAdvisorInput" class="w-full border border-stone-300 rounded-lg px-3 py-2 font-bold" placeholder="例：佐藤 美咲" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">よく使う担当者名を追加登録</label>
+          <div class="flex gap-2">
+            <input type="text" id="modalNewManagerInput" class="flex-1 border border-stone-300 rounded-lg px-3 py-2" placeholder="担当者名を入力" />
+            <button onclick="addManagerFromModal()" class="px-3 py-2 rounded-lg bg-amber-700 text-white font-bold text-xs">追加</button>
+          </div>
+          <div id="modalManagerList" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+      </div>
+      <div class="pt-2 text-right">
+        <button onclick="saveSettingsModal()" class="px-5 py-2 rounded-xl bg-stone-800 text-white font-bold text-sm">設定を保存して閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'body_check_sheet_v8_data';
+    const PREFS_KEY = 'body_check_sheet_v8_prefs';
+
+    const PARTS = [
+      { key: 'topBust', label: 'トップバスト', ratio: 0.53 },
+      { key: 'underBust', label: 'アンダーバスト', ratio: 0.43 },
+      { key: 'waist', label: 'ウエスト', ratio: 0.37 },
+      { key: 'hip', label: 'ヒップ', ratio: 0.55 },
+      { key: 'thigh', label: '太もも', ratio: 0.31 },
+      { key: 'topBustHeight', label: 'トップバスト高', ratio: 0.72 },
+      { key: 'waistHeight', label: 'ウエスト高', ratio: 0.60 },
+      { key: 'hipHeight', label: 'ヒップ高', ratio: 0.52 }
+    ];
+
+    const CATALOG = [
+      // LALA Grant Fantasy
+      { id: '101', series: 'LALA Grant Fantasy', name: '【101】ニッパービスチェ', price: 58300, colors: ['ミスティブラック(MB)', 'LOVE(LO)', 'オリーブ(OL)'], calc: 'bra_101', mat: ['光電子®', 'APファイバー'], note: 'ラージ(95D〜F/100E)は ¥68,200 / アンダーとミドリフの大きい方を選択' },
+      { id: '201', series: 'LALA Grant Fantasy', name: '【201】ハイウエストガードル', price: 47300, colors: ['ミスティブラック(MB)', 'LOVE(LO)', 'オリーブ(OL)'], calc: 'girdle_std', mat: ['光電子®', 'APファイバー'], note: 'サイズ: 58〜98 / ラージ(106)は ¥52,800' },
+      { id: '214', series: 'LALA Grant Fantasy', name: '【214】レーシーショーツ', price: 12100, colors: ['ブルームーン(BM)', 'LOVE(LO)', 'オリーブ(OL)', 'チェリー(CR)', 'ホワイト×ブラック(WB)', 'ブラック(BK)', 'シェル(SH)', 'ラピス(LP)', 'アプリコット(AP)', 'モカ(MC)'], calc: 'shorts_5', mat: ['光電子®'], note: 'サイズ: S / M / L / LL / 3L' },
+      { id: '216', series: 'LALA Grant Fantasy', name: '【216】サニタリーショーツ', price: 8800, colors: ['ローズ(RO)', 'ブラック(BK)'], calc: 'shorts_5', mat: ['光電子®'], note: 'サイズ: S / M / L / LL / 3L' },
+
+      // LALA Grant Fairy
+      { id: '102', series: 'LALA Grant Fairy', name: '【102】Tバックボディスーツ', price: 63800, colors: ['ホワイト×ブラック(WB)', 'ブルームーン(BM)'], calc: 'bodysuit_102', mat: ['光電子®', 'APファイバー'], note: 'サイズ: 70〜75B / 65〜85C・D / 70〜85E・F' },
+      { id: '202', series: 'LALA Grant Fairy', name: '【202】レギュラーガードル', price: 41800, colors: ['ブルームーン(BM)', 'ホワイト×ブラック(WB)', 'ブラック(BK)', 'チェリー(CR)', 'ラピス(LP)', 'LOVE(LO)', 'シェル(SH)', 'モカ(MC)'], calc: 'girdle_std', mat: ['光電子®', 'APファイバー'], note: 'サイズ: 58〜98（特注106〜122は ¥63,800）' },
+      { id: '215', series: 'LALA Grant Fairy', name: '【215】Tバックショーツ', price: 8580, colors: ['ブルームーン(BM)', 'LOVE(LO)', 'チェリー(CR)', 'ホワイト×ブラック(WB)', 'ブラック(BK)', 'シェル(SH)', 'ラピス(LP)', 'アプリコット(AP)', 'モカ(MC)'], calc: 'shorts_4', mat: ['光電子®'], note: 'サイズ: S / M / L / LL' },
+
+      // LALA Grant Gracy
+      { id: '109_34', series: 'LALA Grant Gracy', name: '【109】ブラジャー（3/4カップ）', price: 28600, colors: ['ブルームーン(BM)', 'ブラック(BK)', 'チェリー(CR)', 'ラピス(LP)', 'LOVE(LO)', 'シェル(SH)', 'アプリコット(AP)', 'モカ(MC)'], calc: 'bra_gracy', mat: ['光電子®', 'APファイバー'], note: 'A〜Eカップ対応（特注 ¥49,500）' },
+      { id: '109_full', series: 'LALA Grant Gracy', name: '【109】ブラジャー（フルカップ）', price: 35200, colors: ['ブルームーン(BM)', 'ブラック(BK)', 'チェリー(CR)', 'ラピス(LP)', 'LOVE(LO)', 'シェル(SH)', 'アプリコット(AP)', 'モカ(MC)'], calc: 'bra_gracy', mat: ['光電子®', 'APファイバー'], note: 'F〜Gカップ（65G含む）対応（特注 ¥60,500）' },
+      { id: '103', series: 'LALA Grant Gracy', name: '【103】袖付きボディスーツ', price: 64900, colors: ['ブルームーン(BM)'], calc: 'under_hip_65_110', mat: ['光電子®', 'APファイバー'], note: 'アンダー65〜90（特注95〜110は ¥93,500）' },
+      { id: '104', series: 'LALA Grant Gracy', name: '【104】ララドール（袖なしボディスーツ）', price: 64900, colors: ['ブラック(BK)', 'チェリー(CR)', 'ブルームーン(BM)', 'ラピス(LP)', 'LOVE(LO)', 'シェル(SH)', 'モカ(MC)'], calc: 'under_hip_65_110', mat: ['光電子®', 'APファイバー'], note: 'アンダー65〜90（特注95〜110は ¥93,500）' },
+
+      // LALA Grant Drainage・その他
+      { id: '225', series: 'LALA Grant Drainage', name: '【225】ドレナージュスパッツⅡ', price: 41800, colors: ['ブラック×ブラック(BK)'], calc: 'girdle_std', mat: ['光電子®'], note: 'サイズ: 58〜98（特注106〜122は ¥63,800）' },
+      { id: '257', series: 'LALA Grant Drainage', name: '【257】ドレナージュストッキング', price: 12100, colors: ['ヌードベージュ(NB)', 'ブラック(BK)', 'ハニーブラウン(HB)'], calc: 'stocking_5', mat: ['光電子®'], note: 'サイズ: S / M / L / LL / TLL（ヒップ×身長）' },
+      { id: '208', series: 'LALA Grant Drainage', name: '【208】ドレナージュタイツ', price: 13200, colors: ['ブラック(BK)', 'インディゴ(ID)', 'チャコール(CO)', 'ボルドー(BO)'], calc: 'stocking_5', mat: ['光電子®'], note: 'サイズ: S / M / L / LL / TLL（TLLはBKのみ）' },
+      { id: '246', series: 'LALA Grant Drainage', name: '【246】ショートストッキング（3足組）', price: 12100, colors: ['ヌードベージュ(NB)'], calc: 'free_22_25', mat: ['光電子®'], note: 'フリーサイズ（22〜25cm）' },
+      { id: '114', series: 'LALA Grant Drainage', name: '【114】アームガードルⅡ（レースなし）', price: 13200, colors: ['ブラック(BK)'], calc: 'arm_m_ll', mat: ['光電子®'], note: '腕まわり目安: M(24-28) / L(29-33) / LL(33-37)' },
+      { id: '124', series: 'LALA Grant Drainage', name: '【124】アームガードルメッシュ', price: 12100, colors: ['ブラック(BK)'], calc: 'arm_m_ll', mat: ['光電子®メッシュ'], note: '腕まわり目安: M(26-28) / L(29-31) / LL(32-35)' },
+      { id: '248', series: 'LALA Grant Drainage', name: '【248】バンテージ（2本入り）', price: 28600, colors: ['ブラック(BK)'], calc: 'free', mat: ['光電子®'], note: 'サイズ: 10×200cm × 2本' },
+      { id: '249', series: 'LALA Grant Drainage', name: '【249】バンテージ（1本入り）', price: 17600, colors: ['ブラック(BK)'], calc: 'free', mat: ['光電子®'], note: 'サイズ: 10×200cm × 1本' },
+      { id: '605', series: 'LALA Grant Drainage', name: '【605】ララクリーンフィノ（専用洗剤）', price: 4950, colors: ['520ml'], calc: 'free', mat: ['ランジェリー専用洗剤'], note: '内容量: 520ml' },
+
+      // X-mag & LALA SPORTS
+      { id: '181', series: 'X-mag', name: '【181】レーシーブラジャー', price: 41800, colors: ['ブラック(BK)', 'パープル(PP)', 'ターコイズ(TQ)', 'ライトグレー(LG)'], calc: 'bra_xmag', mat: ['管理医療機器', '光電子®'], note: 'サイズ: 65B〜85D' },
+      { id: '182', series: 'X-mag', name: '【182】レーシーニッパー', price: 25300, colors: ['ブラック(BK)', 'パープル(PP)', 'ターコイズ(TQ)', 'ライトグレー(LG)'], calc: 'nipper_w', mat: ['管理医療機器', '光電子®'], note: 'ウエスト: M(64-70) / L(69-77) / LL(77-85)' },
+      { id: '281', series: 'X-mag', name: '【281】ショーツガードル', price: 23100, colors: ['ブラック(BK)', 'パープル(PP)', 'ターコイズ(TQ)', 'ライトグレー(LG)'], calc: 'shorts_4', mat: ['管理医療機器', '光電子®'], note: 'サイズ: S / M / L / LL' },
+      { id: '282', series: 'X-mag', name: '【282】Tバックショーツ', price: 12100, colors: ['ブラック(BK)', 'パープル(PP)', 'ターコイズ(TQ)', 'ライトグレー(LG)'], calc: 'shorts_4', mat: ['光電子®'], note: 'サイズ: S / M / L / LL' },
+      { id: '185', series: 'X-mag', name: '【185】メンズニッパー', price: 23100, colors: ['ブラック(BK)', 'ライトグレー(LG)'], calc: 'mens_w_5', mat: ['管理医療機器', '光電子®'], isMens: true, note: 'ウエスト: M(76-84)〜4L(114-124)' },
+      { id: '183', series: 'X-mag', name: '【183】レーシーボディ', price: 56100, colors: ['ブラック(BK)', 'ピンク(PI)', 'グリーン(GR)', 'ブルー(BL)'], calc: 'bodysuit_183', mat: ['管理医療機器', '光電子®'], note: 'サイズ: 70B〜85D' },
+      { id: '184', series: 'X-mag', name: '【184】スムースボディ', price: 41800, colors: ['アプリコット(AP)', 'バイオレット(VL)'], calc: 'bodysuit_184', mat: ['管理医療機器', '光電子®'], note: 'サイズ: 70B〜80E' },
+      { id: '161', series: 'LALA SPORTS', name: '【161】TAI-KAN ブラジャー（フロントホック）', price: 32450, colors: ['ピンク(PI)', 'グレー(GL)', 'カーキ(KA)', 'ブルー(BL)'], calc: 'bra_161', mat: ['光電子®'], note: 'サイズ: 65B〜85D' },
+      { id: '262', series: 'LALA SPORTS', name: '【262】TAI-KAN ボクサーガードル', price: 23100, colors: ['ピンク(PI)', 'グレー(GL)', 'カーキ(KA)', 'ブルー(BL)'], calc: 'shorts_4', mat: ['光電子®'], note: 'サイズ: S / M / L / LL' },
+      { id: '263', series: 'LALA SPORTS', name: '【263】TAI-KAN スパッツ', price: 31900, colors: ['ブラック(BK)'], calc: 'spats_5', mat: ['光電子®'], note: 'サイズ: S / M / L / LL / 3L' },
+      { id: '264', series: 'LALA SPORTS', name: '【264】TAI-KAN 5本指ソックス（2足組）', price: 12100, colors: ['ブラック(BK)'], calc: 'socks_5', mat: ['光電子®'], note: '足サイズ: S(22-24)〜3L(27-29)' },
+      { id: '265', series: 'LALA SPORTS', name: '【265】TAI-KAN -Up（EMSエナジーストーンウェア）', price: 42900, colors: ['ブラック(BK)'], calc: 'spats_5', mat: ['EMS', '光電子®'], note: 'EMSエナジーストーンウェア' },
+      { id: '163', series: 'LALA SPORTS', name: '【163】Emmy Pump（レディース）', price: 42900, colors: ['ブラック(BK)'], calc: 'emmy_ladys', mat: ['光電子®'], note: 'バスト: S(72-80)〜4L(107-120)' },
+      { id: '162', series: 'LALA SPORTS', name: '【162】Emmy Pump（メンズ）', price: 42900, colors: ['ブラック(BK)'], calc: 'emmy_mens', mat: ['光電子®'], isMens: true, note: 'チェスト: S(79-88)〜4L(114-128)' },
+
+      // BiBi Grant (Lady's & 男女兼用 & Men's)
+      { id: '116', series: 'BiBi Grant', name: '【116】レディースパンプ半袖', price: 37400, colors: ['ブラック(BK)'], calc: 'bibi_top_5', mat: ['光電子®', 'テクノファイン®'], note: 'S〜LL（特注3Lは ¥47,850）' },
+      { id: '121', series: 'BiBi Grant', name: '【121】レディースビビパンプ7分袖', price: 39600, colors: ['ブラック(BK)'], calc: 'bibi_top_5', mat: ['光電子®', 'テクノファイン®'], note: 'S〜LL（特注3Lは ¥49,500）' },
+      { id: '117', series: 'BiBi Grant', name: '【117】レディースエレクトパンプ7分袖', price: 39600, colors: ['ブラック(BK)'], calc: 'bibi_top_5', mat: ['光電子®'], note: 'S〜LL（特注3Lは ¥49,500）' },
+      { id: '122', series: 'BiBi Grant', name: '【122】レディースクルーネックビビパンプ10分袖', price: 39600, colors: ['ブラック(BK)'], calc: 'bibi_top_5', mat: ['光電子®', 'テクノファイン®'], note: 'S〜LL（特注3Lは ¥49,500）' },
+      { id: '118', series: 'BiBi Grant', name: '【118】レディースハイネックエレクトパンプ10分袖', price: 42900, colors: ['ブラック(BK)'], calc: 'bibi_top_5', mat: ['光電子®'], note: 'S〜LL（特注3Lは ¥52,800）' },
+      { id: '129', series: 'BiBi Grant', name: '【129】レディースストレッチメッシュパンプ半袖', price: 33000, colors: ['ブラック(BK)'], calc: 'bibi_top_4', mat: ['光電子®メッシュ'], note: 'サイズ: S / M / L / LL' },
+      { id: '253', series: 'BiBi Grant', name: '【253】レディースエレクトガードル10分丈', price: 28600, colors: ['ブラック(BK)'], calc: 'spats_5', mat: ['光電子®'], note: 'S〜LL（特注3Lは ¥38,500）' },
+      { id: '256', series: 'BiBi Grant', name: '【256】レディースメッシュガードル6分丈', price: 28600, colors: ['ブラック(BK)'], calc: 'spats_ss_3l', mat: ['光電子®メッシュ'], note: 'SS / S / M / L / LL / 3L（SSは足部分細身）' },
+      { id: '127', series: 'BiBi Grant', name: '【127】ファットバーンブラショーツ（上下セット）', price: 31900, colors: ['ブラック(BK)'], calc: 'fatburn_set', mat: ['光電子®', 'テクノファイン®'], note: 'ブラ(M〜3L)・ショーツ(M〜3L)別サイズ指定可' },
+      { id: '244', series: 'BiBi Grant', name: '【244】レディース ファットバーンスパッツ', price: 35200, colors: ['ブラック(BK)'], calc: 'spats_ss_3l', mat: ['光電子®', 'テクノファイン®'], note: 'SS / S / M / L / LL / 3L（SSは足部分細身）' },
+      { id: '255', series: 'BiBi Grant', name: '【255】骨盤ベルト（男女兼用）', price: 17600, colors: ['ブラック(BK)'], calc: 'belt_3', mat: ['光電子®'], note: 'ヒップ目安: S-M(82-90) / L-LL(87-98) / 3L(97-110)' },
+      { id: '220', series: 'BiBi Grant', name: '【220】エナジック・ハイソックス（2足組）', price: 12100, colors: ['ブラック(BK)', 'ホワイト(WH)'], calc: 'socks_5', mat: ['光電子®'], note: '足サイズ: S(22-24)〜3L(27-29) ※3LはBKのみ' },
+      { id: '258', series: 'BiBi Grant', name: '【258】エナジック・アンクルソックス（3足組）', price: 13750, colors: ['ブラック(BK)'], calc: 'socks_5', mat: ['光電子®'], note: '足サイズ: S(22-24)〜3L(27-29)' },
+      { id: '119', series: 'BiBi Grant', name: '【119】メンズパンプ半袖', price: 37400, colors: ['ブラック(BK)', '限定ホワイト(WH)'], calc: 'mens_chest_5', mat: ['テクノファイン®', 'APファイバー', '光電子®'], isMens: true, note: 'M〜4L（限定WHはL〜4Lのみ）' },
+      { id: '120', series: 'BiBi Grant', name: '【120】メンズハイネックエレクトパンプ10分袖', price: 42900, colors: ['ブラック(BK)'], calc: 'mens_chest_5', mat: ['光電子®', 'APファイバー'], isMens: true, note: 'チェスト88〜128 / 身長165〜185' },
+      { id: '128', series: 'BiBi Grant', name: '【128】メンズストレッチメッシュパンプ', price: 33000, colors: ['ライトグレー(LG)', 'ブラック(BK)', 'ホワイト(WH)'], calc: 'mens_chest_5', mat: ['光電子®メッシュ', '光電子®パワーネット'], isMens: true, note: 'チェスト88〜128 / 身長165〜185' },
+      { id: '254', series: 'BiBi Grant', name: '【254】メンズビビガードル（前開きあり）', price: 39600, colors: ['ブラック(BK)'], calc: 'mens_w_5', mat: ['テクノファイン®', 'APファイバー', '光電子®'], isMens: true, note: 'ウエスト76〜124 / 身長165〜185' },
+      { id: '259', series: 'BiBi Grant', name: '【259】メンズストレッチメッシュボクサーパンツ2分丈', price: 22000, colors: ['ブラック(BK)'], calc: 'mens_w_5', mat: ['光電子®メッシュ', '消臭光電子®'], isMens: true, note: '前開きあり / ウエスト76〜124' },
+      { id: '260', series: 'BiBi Grant', name: '【260】メンズストレッチメッシュガードル', price: 30800, colors: ['ブラック(BK)'], calc: 'mens_w_5', mat: ['光電子®メッシュ', '光電子®パワーネット'], isMens: true, note: '前開きあり / ウエスト76〜124' },
+      { id: '245', series: 'BiBi Grant', name: '【245】メンズ ファットバーンスパッツ', price: 35200, colors: ['ブラック(BK)'], calc: 'mens_w_5', mat: ['光電子®', 'テクノファイン®'], isMens: true, note: '前開きなし / ウエスト76〜124' },
+
+      // RE.B5
+      { id: '538', series: 'RE.B5', name: '【538】ダイヤモンド・ホルミーVブラトップ', price: 41800, colors: ['ブラック(BK)'], calc: 'reb5_top_5', mat: ['ホルミシス', '光電子®'], note: 'サイズ: S / M / L / LL / O' },
+      { id: '517', series: 'RE.B5', name: '【517】ホルミーバンテージブラジャー', price: 33000, colors: ['ブラック杢(BK)', 'ネイビー杢(NE)'], calc: 'reb5_vantage_bra', mat: ['ホルミシス'], note: 'サイズ: S / M1 / M2 / M3 / L / LL1 / LL2' },
+      { id: '516', series: 'RE.B5', name: '【516】ホルミーレギンス', price: 27500, colors: ['ブラック杢(BK)', 'ネイビー杢(NE)'], calc: 'reb5_leggings', mat: ['ホルミシス'], note: 'ヒップ: SS(77-85)〜LL(97-105)' },
+      { id: '529', series: 'RE.B5', name: '【529】ホルミーサポートショーツ', price: 8250, colors: ['ブラック(BK)'], calc: 'reb5_shorts_m_o', mat: ['ホルミシス'], note: 'ヒップ: M(87-95) / L(92-100) / LL(97-105) / O(102-110)' },
+      { id: '530', series: 'RE.B5', name: '【530】ホルミーサポートショーツ4分丈', price: 16500, colors: ['ブラック(BK)'], calc: 'shorts_4', mat: ['ホルミシス'], note: 'ヒップ: S(82-90) / M(87-95) / L(92-100) / LL(97-105)' },
+      { id: '524', series: 'RE.B5', name: '【524】ホルミーメンズリラックスタンクトップ', price: 34100, colors: ['ブラック(BK)'], calc: 'reb5_mens_top', mat: ['ホルミシス'], isMens: true, note: 'チェスト: M(88-96) / L(96-104) / LL(104-112) / O(112-120)' },
+      { id: '523', series: 'RE.B5', name: '【523】ホルミーメンズボクサーパンツ2分丈', price: 15400, colors: ['ブラック(BK)'], calc: 'reb5_mens_w', mat: ['ホルミシス'], isMens: true, note: '前開きあり / ウエスト: M(76-84)〜O(104-114)' },
+      { id: '520', series: 'RE.B5', name: '【520】ホルミーメンズレギンス', price: 28600, colors: ['ブラック杢(BK)'], calc: 'reb5_mens_w', mat: ['ホルミシス'], isMens: true, note: '前開きあり / ウエスト: M(76-84)〜O(104-114)' },
+      { id: '518', series: 'RE.B5', name: '【518】テラミーシーツ（付属品あり）', price: 52800, colors: ['グレージュ(GG)', 'レッド(RD)', 'グリーン(GR)'], calc: 'free', mat: ['テラミー', 'ホルミシス'], note: 'シングル（100cm×200cm）' },
+      { id: '519', series: 'RE.B5', name: '【519】テラミーピローシート（付属品あり）', price: 19800, colors: ['グレージュ(GG)', 'レッド(RD)', 'グリーン(GR)'], calc: 'free', mat: ['テラミー', 'ホルミシス'], note: 'フリー（43cm×63cm）' },
+      { id: '512', series: 'RE.B5', name: '【512】ホルミープレミアムケット シングル', price: 33000, colors: ['クリーム'], calc: 'free', mat: ['ホルミシス', 'オーガニックコットン'], note: 'サイズ: 150cm×190cm' },
+      { id: '540', series: 'RE.B5', name: '【540】ホルミープレミアムハーフケット（スナップボタン付）', price: 19800, colors: ['クリーム'], calc: 'free', mat: ['ホルミシス'], note: 'サイズ: 150cm×80cm' },
+      { id: '513', series: 'RE.B5', name: '【513】ダイヤモンド・ホルミーハーフケット', price: 24200, colors: ['ネイビー(NE)', 'ピンク(PI)', 'ブラック(BK)'], calc: 'free', mat: ['ホルミシス'], note: 'サイズ: 150cm×80cm' }
+    ];
+
+    let state = { measureDate: new Date().toISOString().slice(0, 10), customerName: '', customerMemo: '', advisorName: '', managerName: '', height: '', weight: '', current: {}, after: {}, selectedItems: {}, measurementHistory: [], pastPurchases: [] };
+    let prefs = { pinnedAdvisor: '', pinEnabled: true, savedManagers: [] };
+    let activeField = null, backupAfterBeforeCopy = null, activeSeries = 'すべて', isDemoMode = false, savedRealState = null;
+
+    function init() {
+      try { const r = localStorage.getItem(PREFS_KEY); if (r) prefs = { ...prefs, ...JSON.parse(r) }; } catch (e) {}
+      try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = { ...state, ...JSON.parse(r) }; } catch (e) {}
+      if (prefs.pinEnabled && prefs.pinnedAdvisor && !state.advisorName) state.advisorName = prefs.pinnedAdvisor;
+      renderAll();
+    }
+    function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} }
+    function saveState() {
+      if (isDemoMode) return;
+      state.measureDate = document.getElementById('measureDate').value;
+      state.customerName = document.getElementById('customerName').value;
+      state.customerMemo = document.getElementById('customerMemo').value;
+      state.advisorName = document.getElementById('advisorName').value;
+      state.managerName = document.getElementById('managerName').value;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function onAdvisorChange() {
+      const val = document.getElementById('advisorName').value;
+      const pin = document.getElementById('pinAdvisor').checked;
+      state.advisorName = val; prefs.pinEnabled = pin;
+      if (pin) prefs.pinnedAdvisor = val.trim();
+      savePrefs(); saveState();
+    }
+    function onManagerInput() { state.managerName = document.getElementById('managerName').value; saveState(); }
+    function registerManagerFromInput() {
+      const name = document.getElementById('managerName').value.trim();
+      if (name && !prefs.savedManagers.includes(name)) {
+        prefs.savedManagers.unshift(name);
+        if (prefs.savedManagers.length > 15) prefs.savedManagers.pop();
+        savePrefs(); renderManagerChips();
+      }
+    }
+    function selectManagerChip(name) { document.getElementById('managerName').value = name; state.managerName = name; saveState(); renderManagerChips(); }
+    function renderManagerChips() {
+      const c = document.getElementById('managerChips');
+      if (!prefs.savedManagers.length) { c.innerHTML = '<span class="text-[10px] text-stone-400">※一度入力すると次回からボタン選択可</span>'; return; }
+      c.innerHTML = prefs.savedManagers.map(n => `<button type="button" onclick="selectManagerChip('${escapeHtml(n)}')" class="px-2.5 py-1 rounded-full text-xs font-bold border ${state.managerName === n ? 'bg-amber-700 text-white border-amber-700' : 'bg-white text-stone-700 border-stone-300'}">${escapeHtml(n)}</button>`).join('');
+    }
+    function openSettingsModal() { document.getElementById('modalAdvisorInput').value = prefs.pinnedAdvisor || state.advisorName || ''; renderModalManagerList(); document.getElementById('settingsModal').classList.remove('hidden'); }
+    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
+    function addManagerFromModal() {
+      const inp = document.getElementById('modalNewManagerInput'), val = inp.value.trim();
+      if (val && !prefs.savedManagers.includes(val)) { prefs.savedManagers.unshift(val); savePrefs(); inp.value = ''; renderModalManagerList(); renderManagerChips(); }
+    }
+    function removeSavedManager(name) { prefs.savedManagers = prefs.savedManagers.filter(m => m !== name); savePrefs(); renderModalManagerList(); renderManagerChips(); }
+    function renderModalManagerList() {
+      document.getElementById('modalManagerList').innerHTML = prefs.savedManagers.map(m => `<span class="inline-flex items-center gap-1 bg-stone-100 border border-stone-300 px-2.5 py-1 rounded-full text-xs font-bold">${escapeHtml(m)}<button onclick="removeSavedManager('${escapeHtml(m)}')" class="text-rose-600 ml-1">×</button></span>`).join('');
+    }
+    function saveSettingsModal() {
+      const adv = document.getElementById('modalAdvisorInput').value.trim();
+      prefs.pinnedAdvisor = adv; prefs.pinEnabled = true; savePrefs();
+      document.getElementById('advisorName').value = adv; document.getElementById('pinAdvisor').checked = true;
+      state.advisorName = adv; saveState(); closeSettingsModal();
+    }
+
+    function renderAll() {
+      document.getElementById('measureDate').value = state.measureDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('customerName').value = state.customerName || '';
+      document.getElementById('customerMemo').value = state.customerMemo || '';
+      document.getElementById('advisorName').value = state.advisorName || '';
+      document.getElementById('pinAdvisor').checked = prefs.pinEnabled;
+      document.getElementById('managerName').value = state.managerName || '';
+      renderManagerChips();
+      document.getElementById('val-height').textContent = state.height || '--';
+      document.getElementById('val-weight').textContent = state.weight || '--';
+      renderMeasureTable();
+      const h = parseFloat(state.height);
+      document.getElementById('idealSummaryBadge').textContent = h > 100 ? `理想体重目安: ${((h/100)*(h/100)*19.5).toFixed(1)}kg` : '身長を入力すると理想値計算';
+      renderCharts(); renderHistoryList(); renderSeriesTabs(); renderCatalog(); renderCurrentOrder(); renderPastPurchases();
+    }
+
+    function renderMeasureTable() {
+      const h = parseFloat(state.height);
+      document.getElementById('measureTableBody').innerHTML = PARTS.map(p => {
+        const ideal = h > 100 ? (h * p.ratio).toFixed(1) : '--';
+        const cur = state.current[p.key] || '', aft = state.after[p.key] || '';
+        let diffHtml = '<span class="text-stone-300">-</span>';
+        if (cur && aft) {
+          const d = (parseFloat(aft) - parseFloat(cur)).toFixed(1);
+          diffHtml = d > 0 ? `<span class="text-amber-700 font-bold text-xs">+${d}</span>` : d < 0 ? `<span class="text-emerald-700 font-bold text-xs">${d}</span>` : '<span class="text-stone-400 text-xs">±0</span>';
+        }
+        return `<tr>
+          <td class="py-2 px-2 font-bold text-stone-800 text-xs sm:text-sm">${p.label}</td>
+          <td class="py-2 px-1 text-center text-xs font-bold text-amber-800">${ideal}</td>
+          <td class="py-1.5 px-1"><div id="cell-current.${p.key}" onclick="focusField('current.${p.key}', '${p.label}（現在）')" class="num-cell ${activeField === 'current.'+p.key ? 'active' : ''} border-2 border-stone-300 rounded-lg py-2 px-2 text-right font-bold text-sm bg-stone-50">${cur || '<span class="text-stone-300">--</span>'}</div></td>
+          <td class="py-1.5 px-1"><div id="cell-after.${p.key}" onclick="focusField('after.${p.key}', '${p.label}（試着後）')" class="num-cell ${activeField === 'after.'+p.key ? 'active' : ''} border-2 border-rose-200 rounded-lg py-2 px-2 text-right font-bold text-sm bg-rose-50/40">${aft || '<span class="text-stone-300">--</span>'}</div></td>
+          <td class="py-2 px-1 text-center">${diffHtml}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function getFieldOrder() { const o = ['height', 'weight']; PARTS.forEach(p => o.push('current.'+p.key)); PARTS.forEach(p => o.push('after.'+p.key)); return o; }
+    function getFieldLabel(id) {
+      if (id === 'height') return '身長 (cm)'; if (id === 'weight') return '体重 (kg)';
+      const [g, k] = id.split('.'), p = PARTS.find(x => x.key === k);
+      return `${p ? p.label : k}（${g === 'current' ? '現在サイズ' : '試着後サイズ'}）`;
+    }
+    function getFieldValue(id) {
+      if (id === 'height') return state.height || ''; if (id === 'weight') return state.weight || '';
+      const [g, k] = id.split('.'); return state[g][k] || '';
+    }
+    function setFieldValue(id, val) {
+      if (id === 'height') state.height = val; else if (id === 'weight') state.weight = val;
+      else { const [g, k] = id.split('.'); state[g][k] = val; }
+      saveState(); renderAll();
+    }
+    function focusField(id, label) {
+      activeField = id;
+      document.getElementById('kpFieldLabel').textContent = label || getFieldLabel(id);
+      document.getElementById('kpDisplayValue').textContent = getFieldValue(id) || '0';
+      document.getElementById('customKeypad').classList.remove('hidden');
+      document.body.classList.add('keypad-open');
+      document.querySelectorAll('.num-cell').forEach(el => el.classList.remove('active'));
+      const t = document.getElementById(`cell-${id}`);
+      if (t) { t.classList.add('active'); t.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
+    function closeKeypad() { activeField = null; document.getElementById('customKeypad').classList.add('hidden'); document.body.classList.remove('keypad-open'); document.querySelectorAll('.num-cell').forEach(el => el.classList.remove('active')); }
+    function kpPress(c) {
+      if (!activeField) return;
+      let cur = String(getFieldValue(activeField));
+      if (c === '.' && cur.includes('.')) return;
+      if (c === '.' && cur === '') cur = '0.'; else if (cur === '0' && c !== '.') cur = c; else if (cur.length < 6) cur += c;
+      setFieldValue(activeField, cur); document.getElementById('kpDisplayValue').textContent = cur;
+    }
+    function kpBackspace() { if (!activeField) return; let cur = String(getFieldValue(activeField)).slice(0, -1); setFieldValue(activeField, cur); document.getElementById('kpDisplayValue').textContent = cur || '0'; }
+    function kpClear() { if (!activeField) return; setFieldValue(activeField, ''); document.getElementById('kpDisplayValue').textContent = '0'; }
+    function kpNextField() {
+      if (!activeField) return;
+      const o = getFieldOrder(), idx = o.indexOf(activeField);
+      if (idx >= 0 && idx < o.length - 1) focusField(o[idx + 1], getFieldLabel(o[idx + 1])); else closeKeypad();
+    }
+    function copyCurrentToAfter() { backupAfterBeforeCopy = JSON.parse(JSON.stringify(state.after)); state.after = JSON.parse(JSON.stringify(state.current)); saveState(); renderAll(); document.getElementById('btnUndoCopy').classList.remove('hidden'); }
+    function undoCopyAfter() { if (backupAfterBeforeCopy) { state.after = backupAfterBeforeCopy; backupAfterBeforeCopy = null; saveState(); renderAll(); document.getElementById('btnUndoCopy').classList.add('hidden'); } }
+
+    function switchTab(t) {
+      closeKeypad();
+      ['input', 'chart', 'history', 'recommend'].forEach(x => {
+        document.getElementById(`panel-${x}`).classList.toggle('hidden', x !== t);
+        document.getElementById(`tab-${x}`).classList.toggle('active', x === t);
+        document.getElementById(`tab-${x}`).classList.toggle('bg-white', x !== t);
+        document.getElementById(`tab-${x}`).classList.toggle('text-stone-700', x !== t);
+      });
+      if (t === 'chart') renderCharts();
+      if (t === 'recommend') { renderCatalog(); renderCurrentOrder(); renderPastPurchases(); }
+    }
+
+    function renderCharts() {
+      const cx = 180, cy = 170, maxR = 110, h = parseFloat(state.height) || 158, n = PARTS.length;
+      let grid = '', axis = '';
+      [0.6, 0.8, 1.0, 1.2].forEach(s => {
+        const pts = PARTS.map((_, i) => { const a = (Math.PI*2*i)/n - Math.PI/2, r = maxR*(s/1.25); return `${(cx+r*Math.cos(a)).toFixed(1)},${(cy+r*Math.sin(a)).toFixed(1)}`; }).join(' ');
+        grid += `<polygon points="${pts}" fill="none" stroke="${s === 1 ? '#d97706' : '#e7e5e4'}" stroke-width="${s === 1 ? '1.8' : '1'}" ${s === 1 ? 'stroke-dasharray="4,3"' : ''} />`;
+      });
+      PARTS.forEach((p, i) => {
+        const a = (Math.PI*2*i)/n - Math.PI/2;
+        axis += `<line x1="${cx}" y1="${cy}" x2="${(cx+maxR*Math.cos(a)).toFixed(1)}" y2="${(cy+maxR*Math.sin(a)).toFixed(1)}" stroke="#e7e5e4" />`;
+        axis += `<text x="${(cx+(maxR+26)*Math.cos(a)).toFixed(1)}" y="${(cy+(maxR+18)*Math.sin(a)).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="bold" fill="#44403c">${p.label}</text>`;
+      });
+      const poly = (src, st, fl) => {
+        if (!PARTS.some(p => parseFloat(src[p.key]) > 0)) return '';
+        const pts = PARTS.map((p, i) => { const r = maxR*(Math.min(1.25, Math.max(0.4, (parseFloat(src[p.key]) || h*p.ratio)/(h*p.ratio)))/1.25), a = (Math.PI*2*i)/n - Math.PI/2; return `${(cx+r*Math.cos(a)).toFixed(1)},${(cy+r*Math.sin(a)).toFixed(1)}`; }).join(' ');
+        return `<polygon points="${pts}" fill="${fl}" stroke="${st}" stroke-width="2" />`;
+      };
+      document.getElementById('radarSvg').innerHTML = grid + axis + poly(state.current, '#57534e', 'rgba(120,113,108,0.25)') + poly(state.after, '#be123c', 'rgba(244,63,94,0.25)');
+
+      const gw = (src, k, r) => parseFloat(src[k]) > 0 ? parseFloat(src[k])/(h*r) : 1;
+      const cB = gw(state.current,'topBust',0.53), cW = gw(state.current,'waist',0.37), cH = gw(state.current,'hip',0.55), cT = gw(state.current,'thigh',0.31);
+      const aB = gw(state.after,'topBust',0.53), aW = gw(state.after,'waist',0.37), aH = gw(state.after,'hip',0.55), aT = gw(state.after,'thigh',0.31);
+      const cBH = gw(state.current,'topBustHeight',0.72), cWH = gw(state.current,'waistHeight',0.60), cHH = gw(state.current,'hipHeight',0.52);
+      const aBH = gw(state.after,'topBustHeight',0.72), aWH = gw(state.after,'waistHeight',0.60), aHH = gw(state.after,'hipHeight',0.52);
+
+      const fp = (b,w,hp) => {
+        const bx = 22*b, wx = 14*w, hx = 24*hp;
+        return `M 92,22 C 83,22 81,38 89,46 L 69,56 C 65,74 ${92-bx},85 ${92-bx},95 C ${92-wx},112 ${92-wx},120 ${92-hx},150 C ${92-hx},175 81,205 83,245 L 92,245 L 92,165 L 92,245 L 101,245 C 103,205 ${92+hx},175 ${92+hx},150 C ${92+wx},120 ${92+wx},112 ${92+bx},95 C ${92+bx},85 119,74 115,56 L 95,46 C 103,38 101,22 92,22 Z`;
+      };
+      const sp = (b,w,hp,bh,wh,hh) => {
+        const yB = 96 - (bh - 1) * 120;
+        const yW = 120 - (wh - 1) * 120;
+        const yH = 152 - (hh - 1) * 120;
+        return `M 96,22 C 85,22 83,40 93,48 L 87,66 C ${101+20*b},${yB-12} ${101+22*b},${yB+4} ${96+12*w},${yW} C ${93+10*w},${yW+10} ${89-22*hp},${yH-10} ${89-20*hp},${yH+6} C 85,195 91,225 93,245 L 103,245 C 105,220 107,185 103,155 C 101,135 103,115 101,90 L 102,48 C 107,40 105,22 96,22 Z`;
+      };
+
+      document.getElementById('frontBodySvg').innerHTML = `
+        <path d="${fp(cB,cW,cH)}" fill="rgba(120,113,108,0.22)" stroke="#57534e" stroke-width="1.8"/>
+        <path d="${fp(aB,aW,aH)}" fill="rgba(244,63,94,0.22)" stroke="#be123c" stroke-width="1.8"/>
+        <line x1="25" y1="95" x2="155" y2="95" stroke="#78716c" stroke-width="1" stroke-dasharray="2,2" />
+        <line x1="35" y1="115" x2="145" y2="115" stroke="#78716c" stroke-width="1" stroke-dasharray="2,2" />
+        <line x1="25" y1="150" x2="155" y2="150" stroke="#78716c" stroke-width="1" stroke-dasharray="2,2" />
+        <text x="92" y="92" text-anchor="middle" font-size="9" font-weight="bold" fill="#7c2d12">0.53</text>
+        <text x="92" y="112" text-anchor="middle" font-size="9" font-weight="bold" fill="#7c2d12">0.37</text>
+        <text x="92" y="147" text-anchor="middle" font-size="9" font-weight="bold" fill="#7c2d12">0.55</text>
+      `;
+      document.getElementById('sideBodySvg').innerHTML = `
+        <path d="${sp(cB,cW,cH,cBH,cWH,cHH)}" fill="rgba(120,113,108,0.22)" stroke="#57534e" stroke-width="1.8"/>
+        <path d="${sp(aB,aW,aH,aBH,aWH,aHH)}" fill="rgba(244,63,94,0.22)" stroke="#be123c" stroke-width="1.8"/>
+        <line x1="42" y1="245" x2="42" y2="96" stroke="#7c2d12" stroke-width="1.2" />
+        <line x1="25" y1="245" x2="25" y2="120" stroke="#7c2d12" stroke-width="1.2" />
+        <line x1="10" y1="245" x2="10" y2="152" stroke="#7c2d12" stroke-width="1.2" />
+        <text x="42" y="88" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#7c2d12">0.72</text>
+        <text x="25" y="112" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#7c2d12">0.60</text>
+        <text x="10" y="144" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#7c2d12">0.52</text>
+      `;
+    }
+
+    function calcRecommendedSize(item) {
+      const ref = Object.keys(state.after).length ? state.after : state.current;
+      const h = parseFloat(state.height);
+      const tb = parseFloat(ref.topBust), ub = parseFloat(ref.underBust), w = parseFloat(ref.waist), hp = parseFloat(ref.hip);
+      const c = item.calc;
+
+      if (c === 'bra_101') {
+        if (!tb || !ub) return 'バスト採寸で自動判定';
+        const u = Math.min(100, Math.max(65, Math.round(ub/5)*5));
+        const cups = ['B','C','D','E','F','G'];
+        const idx = Math.min(5, Math.max(0, Math.round((tb - ub - 12.5)/2.5)));
+        return `${u}${cups[idx]}`;
+      }
+      if (c === 'bra_gracy') {
+        if (!tb || !ub) return 'バスト採寸で自動判定';
+        const u = Math.min(110, Math.max(65, Math.round(ub/5)*5));
+        const cups = ['A','B','C','D','E','F','G'];
+        const idx = Math.min(6, Math.max(0, Math.round((tb - ub - 10)/2.5)));
+        const cup = cups[idx];
+        const isFull = (cup === 'F' || cup === 'G' || (u === 65 && cup === 'G'));
+        return `${u}${cup}（${isFull ? 'フルカップ対象' : '3/4カップ対象'}）`;
+      }
+      if (c === 'bra_xmag' || c === 'bra_161') {
+        if (!tb || !ub) return 'バスト採寸で自動判定';
+        const u = Math.min(85, Math.max(65, Math.round(ub/5)*5));
+        const cups = ['B','C','D','E','F'];
+        const idx = Math.min(4, Math.max(0, Math.round((tb - ub - 12.5)/2.5)));
+        return `${u}${cups[idx]}`;
+      }
+      if (c === 'bodysuit_102' || c === 'bodysuit_183' || c === 'bodysuit_184') {
+        if (!tb || !ub) return 'バスト採寸で自動判定';
+        const u = Math.min(85, Math.max(65, Math.round(ub/5)*5));
+        const cups = ['B','C','D','E','F'];
+        const idx = Math.min(4, Math.max(0, Math.round((tb - ub - 12.5)/2.5)));
+        return `${u}${cups[idx]}`;
+      }
+      if (c === 'under_hip_65_110') {
+        if (!ub && !hp) return 'アンダー/ヒップ入力で判定';
+        const u = ub ? Math.min(110, Math.max(65, Math.round(ub/5)*5)) : 75;
+        return `アンダー ${u}（ヒップ目安: ${hp || '--'}cm）`;
+      }
+      if (c === 'girdle_std') {
+        if (!w && !hp) return 'ウエスト/ヒップ入力で判定';
+        const v = hp || (w + 24);
+        return v<86?'58':v<91?'64':v<97?'70':v<103?'76':v<109?'82':v<112?'90':v<115?'98':v<118?'106':v<121?'114':'122';
+      }
+      if (c === 'shorts_5') {
+        if (!hp) return 'ヒップ入力で判定';
+        return hp<=90?'S':hp<=95?'M':hp<=100?'L':hp<=105?'LL':'3L';
+      }
+      if (c === 'shorts_4') {
+        if (!hp) return 'ヒップ入力で判定';
+        return hp<=90?'S':hp<=95?'M':hp<=100?'L':'LL';
+      }
+      if (c === 'stocking_5') {
+        if (!hp && !h) return '身長/ヒップ入力で判定';
+        if (h >= 165 && hp >= 95) return 'TLL';
+        if (hp >= 95 || h >= 160) return 'LL';
+        if (hp >= 90 || h >= 155) return 'L';
+        if (hp >= 85 || h >= 150) return 'M';
+        return 'S';
+      }
+      if (c === 'nipper_w') {
+        if (!w) return 'ウエスト入力で判定';
+        return w<=70?'M':w<=77?'L':'LL';
+      }
+      if (c === 'spats_5') {
+        if (!w && !hp) return 'ウエスト/ヒップ入力で判定';
+        const v = hp || (w + 24);
+        return v<=90?'S':v<=95?'M':v<=100?'L':v<=105?'LL':'3L';
+      }
+      if (c === 'spats_ss_3l') {
+        if (!w && !hp) return 'ウエスト/ヒップ入力で判定';
+        const v = hp || (w + 24);
+        if (v <= 90) return 'SS または S（足細身ならSS）';
+        return v<=95?'M':v<=100?'L':v<=105?'LL':'3L';
+      }
+      if (c === 'bibi_top_5') {
+        if (!tb) return 'トップバスト入力で判定';
+        return tb<=80?'S':tb<=87?'M':tb<=94?'L':tb<=101?'LL':'3L';
+      }
+      if (c === 'bibi_top_4') {
+        if (!tb) return 'トップバスト入力で判定';
+        return tb<=80?'S':tb<=87?'M':tb<=94?'L':'LL';
+      }
+      if (c === 'fatburn_set') {
+        if (!tb && !hp) return 'バスト/ヒップ入力で判定';
+        const bSz = !tb ? 'M' : tb<=87?'M':tb<=94?'L':tb<=101?'LL':'3L';
+        const sSz = !hp ? 'M' : hp<=95?'M':hp<=100?'L':hp<=105?'LL':'3L';
+        return `ブラ:${bSz} / ショーツ:${sSz}`;
+      }
+      if (c === 'belt_3') {
+        if (!hp) return 'ヒップ入力で判定';
+        return hp<=90?'S-M':hp<=98?'L-LL':'3L';
+      }
+      if (c === 'emmy_ladys') {
+        if (!tb) return 'バスト入力で判定';
+        return tb<=80?'S':tb<=88?'M':tb<=96?'L':tb<=104?'LL':tb<=112?'3L':'4L';
+      }
+      if (c === 'emmy_mens') {
+        if (!tb) return 'チェスト入力で判定';
+        return tb<=88?'S':tb<=96?'M':tb<=104?'L':tb<=112?'LL':tb<=120?'3L':'4L';
+      }
+      if (c === 'mens_chest_5') {
+        if (!tb) return 'チェスト入力で判定';
+        return tb<=96?'M':tb<=104?'L':tb<=112?'LL':tb<=120?'3L':'4L';
+      }
+      if (c === 'mens_w_5') {
+        if (!w) return 'ウエスト入力で判定';
+        return w<=84?'M':w<=94?'L':w<=104?'LL':w<=114?'3L':'4L';
+      }
+      if (c === 'reb5_top_5') {
+        if (!tb) return 'バスト入力で判定';
+        return tb<=80?'S':tb<=87?'M':tb<=94?'L':tb<=101?'LL':'O';
+      }
+      if (c === 'reb5_vantage_bra') {
+        if (!tb || !ub) return 'バスト採寸で自動判定';
+        if (ub <= 72) return 'S';
+        if (ub <= 77) return tb<=91?'M1':tb<=95?'M2':'M3';
+        if (ub <= 82) return 'L';
+        return tb<=103?'LL1':'LL2';
+      }
+      if (c === 'reb5_leggings') {
+        if (!hp) return 'ヒップ入力で判定';
+        return hp<=85?'SS':hp<=90?'S':hp<=95?'M':hp<=100?'L':'LL';
+      }
+      if (c === 'reb5_shorts_m_o') {
+        if (!hp) return 'ヒップ入力で判定';
+        return hp<=95?'M':hp<=100?'L':hp<=105?'LL':'O';
+      }
+      if (c === 'reb5_mens_top') {
+        if (!tb) return 'チェスト入力で判定';
+        return tb<=96?'M':tb<=104?'L':tb<=112?'LL':'O';
+      }
+      if (c === 'reb5_mens_w') {
+        if (!w) return 'ウエスト入力で判定';
+        return w<=84?'M':w<=94?'L':w<=104?'LL':'O';
+      }
+      if (c === 'arm_m_ll' || c === 'socks_5') return 'M / L / LL 等から選択';
+      if (c === 'free_22_25') return 'フリー（22〜25cm）';
+      return 'フリーサイズ';
+    }
+
+    function renderSeriesTabs() {
+      const seriesList = ['すべて', 'LALA Grant Fantasy', 'LALA Grant Fairy', 'LALA Grant Gracy', 'LALA Grant Drainage', 'X-mag', 'LALA SPORTS', 'BiBi Grant', 'RE.B5'];
+      document.getElementById('seriesTabs').innerHTML = seriesList.map(s => `<button onclick="activeSeries='${s}';renderSeriesTabs();renderCatalog();" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${activeSeries===s?'bg-stone-800 text-white border-stone-800':'bg-stone-100 text-stone-700 border-stone-200'}">${s}</button>`).join('');
+    }
+    function confirmItemSize(id, sz) { if (!state.selectedItems[id]) { const it = CATALOG.find(c => c.id === id); state.selectedItems[id] = { confirmedSize: '', color: it.colors[0], inCart: false, qty: 1 }; } state.selectedItems[id].confirmedSize = sz; saveState(); renderCatalog(); renderCurrentOrder(); }
+    function toggleItemCart(id) {
+      const it = CATALOG.find(c => c.id === id), rec = calcRecommendedSize(it);
+      if (!state.selectedItems[id]) state.selectedItems[id] = { confirmedSize: rec.includes('判定') || rec.includes('選択') ? 'M' : rec, color: it.colors[0], inCart: true, qty: 1 };
+      else { if (!state.selectedItems[id].confirmedSize) state.selectedItems[id].confirmedSize = rec.includes('判定') || rec.includes('選択') ? 'M' : rec; state.selectedItems[id].inCart = !state.selectedItems[id].inCart; }
+      saveState(); renderCatalog(); renderCurrentOrder();
+    }
+    function updateItemOption(id, k, v) { if (state.selectedItems[id]) { state.selectedItems[id][k] = v; saveState(); renderCatalog(); renderCurrentOrder(); } }
+
+    function renderCatalog() {
+      const only = document.getElementById('filterConfirmedOnly').checked;
+      const kw = (document.getElementById('catalogSearch')?.value || '').trim().toLowerCase();
+      const flt = CATALOG.filter(it => {
+        const matchSeries = (activeSeries === 'すべて' || it.series === activeSeries);
+        const matchConf = (!only || (state.selectedItems[it.id] && state.selectedItems[it.id].confirmedSize));
+        const matchKw = !kw || it.name.toLowerCase().includes(kw) || it.series.toLowerCase().includes(kw) || (it.isMens && 'メンズ'.includes(kw));
+        return matchSeries && matchConf && matchKw;
+      });
+      document.getElementById('catalogList').innerHTML = flt.length ? flt.map(it => {
+        const rec = calcRecommendedSize(it), sel = state.selectedItems[it.id] || { confirmedSize: '', color: it.colors[0], inCart: false, qty: 1 }, ok = Boolean(sel.confirmedSize);
+        const mats = (it.mat || []).map(m => `<span class="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">${m}</span>`).join(' ');
+        const mensBadge = it.isMens ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-sky-700 text-white mr-1">メンズ</span>` : '';
+        const cleanRec = rec.replace(/（.*?）/g, '').trim();
+        return `<div class="rounded-2xl p-3.5 border-2 ${ok ? 'confirmed-card' : 'border-stone-200 bg-white'}">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center flex-wrap gap-1 mb-1">
+                ${mensBadge}
+                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-600">${it.series}</span>
+              </div>
+              <h3 class="text-sm font-bold text-stone-900">${it.name}</h3>
+              <p class="text-xs font-bold text-stone-600">¥${it.price.toLocaleString()}（税込）</p>
+              <div class="flex flex-wrap gap-1 mt-1">${mats}</div>
+            </div>
+            ${ok ? `<span class="px-2.5 py-1 rounded-full bg-amber-600 text-white text-xs font-bold shrink-0">✓ 確定: ${escapeHtml(sel.confirmedSize)}</span>` : '<span class="text-[11px] text-stone-400 font-bold shrink-0">未確定</span>'}
+          </div>
+          <div class="mt-2.5 p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs">おすすめ：<strong class="text-amber-800 text-sm">${rec}</strong></div>
+            <div class="flex items-center gap-1.5">
+              ${(!rec.includes('判定') && !rec.includes('選択')) ? `<button onclick="confirmItemSize('${it.id}','${escapeHtml(cleanRec)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">おすすめを確定</button>` : ''}
+              <input type="text" value="${escapeHtml(sel.confirmedSize)}" onchange="confirmItemSize('${it.id}',this.value)" placeholder="確定サイズ" class="w-24 border border-stone-300 rounded-lg px-2 py-1 text-xs font-bold bg-white text-center" />
+            </div>
+          </div>
+          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100">
+            <div class="flex items-center gap-1.5">
+              <select onchange="updateItemOption('${it.id}','color',this.value)" class="border border-stone-300 rounded-lg px-2 py-1 text-xs bg-white font-bold max-w-[165px]">${it.colors.map(c => `<option value="${c}" ${sel.color===c?'selected':''}>${c}</option>`).join('')}</select>
+              <select onchange="updateItemOption('${it.id}','qty',Number(this.value))" class="border border-stone-300 rounded-lg px-2 py-1 text-xs bg-white font-bold">${[1,2,3,4,5].map(q => `<option value="${q}" ${sel.qty===q?'selected':''}>${q}点</option>`).join('')}</select>
+            </div>
+            <button onclick="toggleItemCart('${it.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${sel.inCart ? 'bg-emerald-700 text-white' : 'bg-stone-800 text-white'}">${sel.inCart ? '✓ 今回購入リストに追加済' : '＋ 今回購入する'}</button>
+          </div>
+          ${it.note ? `<p class="text-[10px] text-stone-500 mt-1.5">※ ${it.note}</p>` : ''}
+        </div>`;
+      }).join('') : '<p class="text-xs text-stone-500 text-center py-6">該当アイテムがありません</p>';
+    }
+
+    function renderCurrentOrder() {
+      const entries = Object.entries(state.selectedItems).filter(([_, v]) => v.inCart).map(([id, v]) => ({ item: CATALOG.find(c => c.id === id), opt: v })).filter(x => x.item);
+      const qty = entries.reduce((s, x) => s + (x.opt.qty || 1), 0);
+      document.getElementById('cartBadge').textContent = qty; document.getElementById('cartBadge').classList.toggle('hidden', qty === 0);
+      document.getElementById('currentOrderCount').textContent = `${qty}点選択中`;
+      if (!entries.length) { document.getElementById('currentOrderList').innerHTML = '<p class="text-xs text-stone-500 py-2">「＋ 今回購入する」を押すとここにまとまります。</p>'; document.getElementById('currentOrderFooter').classList.add('hidden'); return; }
+      let tot = 0;
+      document.getElementById('currentOrderList').innerHTML = entries.map(({ item, opt }) => { const sub = item.price * (opt.qty || 1); tot += sub; return `<div class="flex items-center justify-between bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2"><div><div class="font-bold text-stone-900 text-xs sm:text-sm">${item.isMens ? '【メンズ】' : ''}${item.name}</div><div class="text-xs text-amber-900 font-bold">確定: ${escapeHtml(opt.confirmedSize)} / ${escapeHtml(opt.color)} / ${opt.qty}点</div></div><div class="text-right"><div class="font-bold text-sm">¥${sub.toLocaleString()}</div><button onclick="toggleItemCart('${item.id}')" class="text-[11px] text-rose-700 underline">外す</button></div></div>`; }).join('');
+      document.getElementById('currentOrderTotal').textContent = `¥${tot.toLocaleString()}`; document.getElementById('currentOrderFooter').classList.remove('hidden');
+    }
+    function commitCurrentOrderToPast() {
+      const entries = Object.entries(state.selectedItems).filter(([_, v]) => v.inCart).map(([id, v]) => ({ item: CATALOG.find(c => c.id === id), opt: v })).filter(x => x.item);
+      if (!entries.length) return;
+      const items = entries.map(({ item, opt }) => ({ id: item.id, name: (item.isMens ? '【メンズ】' : '') + item.name, size: opt.confirmedSize, color: opt.color, qty: opt.qty || 1, price: item.price }));
+      state.pastPurchases.unshift({ id: Date.now(), date: state.measureDate, advisor: state.advisorName, manager: state.managerName, items, total: items.reduce((s, x) => s + x.price * x.qty, 0) });
+      Object.keys(state.selectedItems).forEach(k => state.selectedItems[k].inCart = false);
+      saveState(); renderCatalog(); renderCurrentOrder(); renderPastPurchases(); alert('過去の購入一覧リストに保存しました！');
+    }
+    function repeatPastPurchase(pid) {
+      const r = state.pastPurchases.find(p => p.id === pid); if (!r) return;
+      r.items.forEach(it => state.selectedItems[it.id] = { confirmedSize: it.size, color: it.color, inCart: true, qty: it.qty });
+      saveState(); renderCatalog(); renderCurrentOrder(); alert('今回の購入予定リストに反映しました！');
+    }
+    function renderPastPurchases() {
+      const box = document.getElementById('pastPurchaseList');
+      box.innerHTML = state.pastPurchases.length ? state.pastPurchases.map(p => `<div class="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-2"><div class="flex items-center justify-between text-xs border-b border-stone-200 pb-1.5"><span class="font-bold">📅 ${escapeHtml(p.date)}（担当: ${escapeHtml(p.manager || '-')}）</span><span class="font-bold text-amber-800">合計 ¥${p.total.toLocaleString()}</span></div><ul class="space-y-1 text-xs">${p.items.map(it => `<li>・<strong>${escapeHtml(it.name)}</strong>［${escapeHtml(it.size)} / ${escapeHtml(it.color)} / ${it.qty}点］</li>`).join('')}</ul><div class="text-right"><button onclick="repeatPastPurchase(${p.id})" class="px-3 py-1 rounded-lg bg-white border border-amber-400 text-amber-900 text-xs font-bold">↻ 今回にも反映</button></div></div>`).join('') : '<p class="text-xs text-stone-400 text-center py-4">過去の購入履歴はありません。</p>';
+    }
+
+    function saveToHistory() { state.measurementHistory.unshift({ id: Date.now(), date: state.measureDate, advisor: state.advisorName, manager: state.managerName, height: state.height, weight: state.weight, current: { ...state.current }, after: { ...state.after } }); saveState(); renderHistoryList(); alert('採寸記録を履歴に保存しました！'); }
+    function renderHistoryList() {
+      document.getElementById('measurementHistoryList').innerHTML = state.measurementHistory.length ? state.measurementHistory.map(h => `<div class="rounded-xl border border-stone-200 p-3 bg-stone-50 text-xs space-y-1.5"><div class="flex justify-between font-bold"><span>📅 ${escapeHtml(h.date)}（体重: ${h.weight || '--'}kg）</span><span>担当: ${escapeHtml(h.manager || '-')}</span></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[11px] pt-1">${PARTS.map(p => `<div>${p.label}: <strong>${h.after[p.key] || h.current[p.key] || '-'}</strong></div>`).join('')}</div></div>`).join('') : '<p class="text-xs text-stone-400 text-center py-6">保存された採寸履歴はまだありません。</p>';
+    }
+    function exportJsonFile() { saveState(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `BodyCheck_${(state.customerName || 'お客様').replace(/\s+/g, '_')}_${state.measureDate}.json`; a.click(); }
+    function importJsonFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = { ...state, ...JSON.parse(ev.target.result) }; if (state.managerName && !prefs.savedManagers.includes(state.managerName)) { prefs.savedManagers.unshift(state.managerName); savePrefs(); } saveState(); renderAll(); alert('データを読み込みました！'); } catch (err) { alert('読み込みに失敗しました。'); } }; r.readAsText(f); }
+    function resetCurrentCustomer() { if (!confirm('お客様情報をクリアして新規シートにしますか？（アドバイザー名と担当者リストは残ります）')) return; state = { measureDate: new Date().toISOString().slice(0, 10), customerName: '', customerMemo: '', advisorName: prefs.pinEnabled ? prefs.pinnedAdvisor : '', managerName: '', height: '', weight: '', current: {}, after: {}, selectedItems: {}, measurementHistory: [], pastPurchases: [] }; saveState(); renderAll(); }
+
+    function enterDemoMode() {
+      if (isDemoMode) return; saveState(); savedRealState = JSON.parse(JSON.stringify(state)); isDemoMode = true;
+      state = {
+        measureDate: '2026-12-11', customerName: '山田 花子（見本データ）', customerMemo: '48歳 / ヒップアップ・冷え対策', advisorName: prefs.pinnedAdvisor || '佐藤 美咲', managerName: '鈴木 恵子', height: '158.0', weight: '54.2',
+        current: { topBust: '85.5', underBust: '73.0', waist: '66.5', hip: '92.0', thigh: '52.5', topBustHeight: '111.5', waistHeight: '96.5', hipHeight: '76.5' },
+        after: { topBust: '87.0', underBust: '71.5', waist: '63.0', hip: '89.5', thigh: '50.5', topBustHeight: '114.0', waistHeight: '98.5', hipHeight: '79.5' },
+        selectedItems: { '101': { confirmedSize: '70C', color: 'LOVE(LO)', inCart: true, qty: 1 }, '201': { confirmedSize: '70', color: 'LOVE(LO)', inCart: true, qty: 1 } },
+        measurementHistory: [{ id: 1, date: '2026-09-10', advisor: '佐藤 美咲', manager: '鈴木 恵子', height: '158.0', weight: '56.0', current: { topBust: '84.0', underBust: '74.5', waist: '69.0', hip: '94.5', thigh: '54.0', topBustHeight: '110.5', waistHeight: '95.5', hipHeight: '75.5' }, after: { topBust: '85.5', underBust: '73.0', waist: '66.5', hip: '92.0', thigh: '52.5', topBustHeight: '112.0', waistHeight: '97.0', hipHeight: '77.5' } }],
+        pastPurchases: [{ id: 101, date: '2026-09-10', advisor: '佐藤 美咲', manager: '鈴木 恵子', items: [{ id: '225', name: '【225】ドレナージュスパッツⅡ', size: '70', color: 'ブラック×ブラック(BK)', qty: 1, price: 41800 }], total: 41800 }]
+      };
+      document.getElementById('demoBanner').classList.remove('hidden'); document.getElementById('mainHeader').style.top = '40px'; renderAll();
+    }
+    function exitDemoMode() { if (!isDemoMode) return; isDemoMode = false; if (savedRealState) { state = savedRealState; savedRealState = null; } document.getElementById('demoBanner').classList.add('hidden'); document.getElementById('mainHeader').style.top = '0px'; renderAll(); }
+    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    init();
+  </script>
+</body>
+</html>

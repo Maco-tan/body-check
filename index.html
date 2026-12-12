@@ -42,7 +42,7 @@
       </div>
       <div class="flex items-center gap-1.5 flex-wrap justify-end">
         <button onclick="enterDemoMode()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">✨ 見本表示</button>
-        <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-lg bg-stone-100 border border-stone-300 text-stone-700 text-xs font-bold">⚙ 名前設定</button>
+        <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-lg bg-stone-100 border border-stone-300 text-stone-700 text-xs font-bold">⚙ 名前・暗号設定</button>
         <button onclick="resetCurrentCustomer()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">新規クリア</button>
       </div>
     </div>
@@ -171,18 +171,21 @@
       </div>
 
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-2.5">
-        <h3 class="text-xs font-bold text-stone-600">記録の保存・担当者への引き継ぎ・A4 PDF出力</h3>
+        <div class="flex items-center justify-between flex-wrap gap-1">
+          <h3 class="text-xs font-bold text-stone-600">記録の保存・暗号化データの引き継ぎ・A4 PDF出力</h3>
+          <span id="cryptoStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600">🔒 パスワード未設定</span>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button type="button" onclick="saveToHistory()" class="w-full py-3 px-4 rounded-xl bg-stone-800 text-white font-bold text-sm shadow">STEP 1：本日の採寸・購入内容を履歴に保存</button>
-          <button type="button" onclick="exportJsonFile()" class="w-full py-3 px-4 rounded-xl bg-emerald-700 text-white font-bold text-sm shadow">STEP 2：担当者へ送信するデータを作成</button>
+          <button type="button" onclick="exportEncryptedFile()" class="w-full py-3 px-4 rounded-xl bg-emerald-700 text-white font-bold text-sm shadow">STEP 2：暗号化ファイルを作成して保存</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <button type="button" onclick="copyShareDataToClipboard()" class="w-full py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-xs">📋 引き継ぎデータをコピー（LINE等に貼り付け用）</button>
-          <button type="button" onclick="openPasteImportModal()" class="w-full py-2 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-bold text-xs">📥 コピーされたデータを取り込む</button>
+          <button type="button" onclick="copyEncryptedShareData()" class="w-full py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-xs">🔒 暗号化データをコピー（LINE等に貼り付け）</button>
+          <button type="button" onclick="openPasteImportModal()" class="w-full py-2 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-bold text-xs">🔓 暗号化データを取り込む（貼り付け）</button>
         </div>
         <div class="flex items-center justify-between pt-1 flex-wrap gap-2 border-t border-stone-100">
           <label class="text-xs font-bold text-amber-800 underline cursor-pointer">
-            📂 ファイル(.json)から読み込む
+            📂 暗号化ファイル(.json)から読み込む
             <input type="file" accept=".json,application/json" onchange="importJsonFile(event)" class="hidden" />
           </label>
           <button type="button" onclick="printA4Sheet()" class="px-3.5 py-1.5 rounded-lg bg-stone-100 border border-stone-300 text-xs font-bold text-stone-800 shadow-sm">🖨 A4印刷 / PDF保存</button>
@@ -222,7 +225,6 @@
 
     <!-- TAB 3: サイズ・購入 -->
     <section id="panel-recommend" class="hidden space-y-4">
-      <!-- 今回の購入予定リスト（購入する場合のみここに集約） -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-600/80 space-y-3">
         <div class="flex items-center justify-between border-b border-emerald-100 pb-2">
           <h2 class="text-sm sm:text-base font-bold text-emerald-950">🛍 今回の購入予定リスト（カラー・点数指定）</h2>
@@ -241,7 +243,6 @@
         </div>
       </div>
 
-      <!-- 商品カタログ -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
@@ -268,7 +269,6 @@
         <div id="catalogList" class="space-y-3"></div>
       </div>
 
-      <!-- 過去の購入一覧リスト -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
         <h2 class="text-sm font-bold text-stone-800 border-b border-stone-100 pb-2">📋 過去の購入一覧リスト</h2>
         <div id="pastPurchaseList" class="space-y-3"></div>
@@ -330,14 +330,23 @@
     </div>
   </div>
 
-  <!-- 名前設定モーダル -->
+  <!-- 名前・暗号化パスワード設定モーダル -->
   <div id="settingsModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between border-b border-stone-200 pb-2">
-        <h3 class="text-base font-bold text-stone-800">⚙ アドバイザー・担当者名の事前登録</h3>
+        <h3 class="text-base font-bold text-stone-800">⚙ アドバイザー・担当者名・暗号化設定</h3>
         <button onclick="closeSettingsModal()" class="text-stone-500 font-bold text-lg">✕</button>
       </div>
       <div class="space-y-3 text-sm">
+        <div class="bg-emerald-50/80 border border-emerald-300 rounded-xl p-3 space-y-1.5">
+          <label class="block text-xs font-bold text-emerald-950">🔒 スタッフ共通の暗号化パスワード（自動記憶）</label>
+          <div class="flex gap-1.5">
+            <input type="password" id="modalCryptoPassInput" class="flex-1 border border-emerald-400 rounded-lg px-3 py-2 font-bold bg-white" placeholder="スタッフ間で決めた合言葉を入力" />
+            <button type="button" onclick="toggleCryptoPassVisibility()" id="btnTogglePass" class="px-2.5 py-2 rounded-lg bg-white border border-emerald-300 text-xs font-bold text-emerald-900">表示</button>
+          </div>
+          <p class="text-[10px] text-emerald-800 leading-relaxed">※ここにパスワードを保存しておくと、毎回入力しなくてもデータが自動で暗号化（文字化け変換）され、メモ帳等で中身を読めなくなります。受け取るスタッフも同じパスワードを設定してください。</p>
+        </div>
+
         <div>
           <label class="block text-xs font-bold text-stone-600 mb-1">自分のアドバイザー名（常に自動表示）</label>
           <input type="text" id="modalAdvisorInput" class="w-full border border-stone-300 rounded-lg px-3 py-2 font-bold" placeholder="例：佐藤 美咲" />
@@ -361,20 +370,20 @@
   <div id="pasteImportModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl">
       <div class="flex items-center justify-between border-b border-stone-200 pb-2">
-        <h3 class="text-base font-bold text-stone-800">📥 引き継ぎデータの取り込み</h3>
+        <h3 class="text-base font-bold text-stone-800">🔓 暗号化データの取り込み</h3>
         <button onclick="closePasteImportModal()" class="text-stone-500 font-bold text-lg">✕</button>
       </div>
-      <p class="text-xs text-stone-600">LINE等で送られてきたデータ文字列を下の枠に貼り付けて「取り込む」を押してください。</p>
-      <textarea id="pasteImportTextarea" rows="5" class="w-full border border-stone-300 rounded-xl p-2.5 text-xs font-mono bg-stone-50" placeholder='{"measureDate":...}'></textarea>
+      <p class="text-xs text-stone-600">LINE等で送られてきた暗号化データ文字列を下の枠に貼り付けて「取り込む」を押してください。</p>
+      <textarea id="pasteImportTextarea" rows="5" class="w-full border border-stone-300 rounded-xl p-2.5 text-xs font-mono bg-stone-50" placeholder='{"encrypted":true,...}'></textarea>
       <div class="flex justify-end gap-2">
         <button onclick="closePasteImportModal()" class="px-4 py-2 rounded-xl bg-stone-200 text-stone-700 font-bold text-xs">キャンセル</button>
-        <button onclick="executePasteImport()" class="px-4 py-2 rounded-xl bg-amber-700 text-white font-bold text-xs">データを取り込む</button>
+        <button onclick="executePasteImport()" class="px-4 py-2 rounded-xl bg-amber-700 text-white font-bold text-xs">復号して取り込む</button>
       </div>
     </div>
   </div>
   <script>
-    const STORAGE_KEY = 'body_check_sheet_v12_data';
-    const PREFS_KEY = 'body_check_sheet_v12_prefs';
+    const STORAGE_KEY = 'body_check_sheet_v13_data';
+    const PREFS_KEY = 'body_check_sheet_v13_prefs';
 
     const CONCERN_OPTIONS = [
       'お腹', 'ふくらはぎ', '太もも', '二の腕', 'バスト', '背中',
@@ -516,10 +525,79 @@
       measurementHistory: [],
       pastPurchases: []
     };
-    let prefs = { pinnedAdvisor: '', pinEnabled: true, savedManagers: [] };
+    let prefs = { pinnedAdvisor: '', pinEnabled: true, savedManagers: [], cryptoPassword: '' };
     let activeField = null, backupAfterBeforeCopy = null, activeSeries = 'すべて', activeCategoryGroup = 'all', isDemoMode = false, savedRealState = null;
-    let editingSizeItemIds = {}; // 「サイズ変更」ボタンを押してプルダウンを開いている商品ID
+    let editingSizeItemIds = {};
     let recognition = null, isRecordingMemo = false;
+
+    // AES-GCM 暗号化・復号ヘルパー
+    function bufToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    function base64ToBuf(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+    async function deriveAesKey(password, saltBytes) {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+    async function encryptStateToPayload(dataObj, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(password, salt);
+      const encoded = new TextEncoder().encode(JSON.stringify(dataObj));
+      const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+      return JSON.stringify({
+        encrypted: true,
+        alg: 'AES-GCM-256',
+        salt: bufToBase64(salt),
+        iv: bufToBase64(iv),
+        data: bufToBase64(cipherBuf)
+      });
+    }
+    async function decryptPayloadToState(rawText) {
+      const parsed = JSON.parse(rawText);
+      // 暗号化されていない旧データも互換読み込み可
+      if (!parsed || !parsed.encrypted) return parsed;
+      let pass = (prefs.cryptoPassword || '').trim();
+      if (!pass) {
+        pass = prompt('このデータは暗号化されています。スタッフ共通パスワードを入力してください：') || '';
+        if (!pass) throw new Error('パスワードが入力されませんでした。');
+      }
+      try {
+        const salt = new Uint8Array(base64ToBuf(parsed.salt));
+        const iv = new Uint8Array(base64ToBuf(parsed.iv));
+        const cipherBuf = base64ToBuf(parsed.data);
+        const key = await deriveAesKey(pass, salt);
+        const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBuf);
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      } catch (e) {
+        const retryPass = prompt('パスワードが一致しませんでした。正しいスタッフ共通パスワードを再入力してください：');
+        if (!retryPass) throw new Error('復号をキャンセルしました。');
+        const salt = new Uint8Array(base64ToBuf(parsed.salt));
+        const iv = new Uint8Array(base64ToBuf(parsed.iv));
+        const cipherBuf = base64ToBuf(parsed.data);
+        const key = await deriveAesKey(retryPass.trim(), salt);
+        const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBuf);
+        // 正解パスワードを記憶する
+        prefs.cryptoPassword = retryPass.trim();
+        savePrefs();
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      }
+    }
 
     function init() {
       try { const r = localStorage.getItem(PREFS_KEY); if (r) prefs = { ...prefs, ...JSON.parse(r) }; } catch (e) {}
@@ -531,7 +609,19 @@
       if (prefs.pinEnabled && prefs.pinnedAdvisor && !state.advisorName) state.advisorName = prefs.pinnedAdvisor;
       renderAll();
     }
-    function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} }
+    function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} updateCryptoBadge(); }
+    function updateCryptoBadge() {
+      const badge = document.getElementById('cryptoStatusBadge');
+      if (!badge) return;
+      if (prefs.cryptoPassword && prefs.cryptoPassword.trim()) {
+        badge.textContent = '🔒 暗号化パスワード設定済（自動暗号化）';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300';
+      } else {
+        badge.textContent = '⚠ 暗号化パスワード未設定（⚙から登録）';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+      }
+    }
+
     function saveState() {
       if (isDemoMode) return;
       state.measureDate = document.getElementById('measureDate').value;
@@ -637,7 +727,20 @@
       if (!prefs.savedManagers.length) { c.innerHTML = '<span class="text-[10px] text-stone-400">※一度入力すると次回からボタン選択可</span>'; return; }
       c.innerHTML = prefs.savedManagers.map(n => `<button type="button" onclick="selectManagerChip('${escapeHtml(n)}')" class="px-2.5 py-1 rounded-full text-xs font-bold border ${state.managerName === n ? 'bg-amber-700 text-white border-amber-700' : 'bg-white text-stone-700 border-stone-300'}">${escapeHtml(n)}</button>`).join('');
     }
-    function openSettingsModal() { document.getElementById('modalAdvisorInput').value = prefs.pinnedAdvisor || state.advisorName || ''; renderModalManagerList(); document.getElementById('settingsModal').classList.remove('hidden'); }
+    function toggleCryptoPassVisibility() {
+      const inp = document.getElementById('modalCryptoPassInput');
+      const btn = document.getElementById('btnTogglePass');
+      if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '隠す'; }
+      else { inp.type = 'password'; btn.textContent = '表示'; }
+    }
+    function openSettingsModal() {
+      document.getElementById('modalCryptoPassInput').value = prefs.cryptoPassword || '';
+      document.getElementById('modalCryptoPassInput').type = 'password';
+      document.getElementById('btnTogglePass').textContent = '表示';
+      document.getElementById('modalAdvisorInput').value = prefs.pinnedAdvisor || state.advisorName || '';
+      renderModalManagerList();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
     function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
     function addManagerFromModal() {
       const inp = document.getElementById('modalNewManagerInput'), val = inp.value.trim();
@@ -648,13 +751,16 @@
       document.getElementById('modalManagerList').innerHTML = prefs.savedManagers.map(m => `<span class="inline-flex items-center gap-1 bg-stone-100 border border-stone-300 px-2.5 py-1 rounded-full text-xs font-bold">${escapeHtml(m)}<button onclick="removeSavedManager('${escapeHtml(m)}')" class="text-rose-600 ml-1">×</button></span>`).join('');
     }
     function saveSettingsModal() {
+      const pass = document.getElementById('modalCryptoPassInput').value.trim();
       const adv = document.getElementById('modalAdvisorInput').value.trim();
+      prefs.cryptoPassword = pass;
       prefs.pinnedAdvisor = adv; prefs.pinEnabled = true; savePrefs();
       document.getElementById('advisorName').value = adv; document.getElementById('pinAdvisor').checked = true;
       state.advisorName = adv; saveState(); closeSettingsModal();
     }
 
     function renderAll() {
+      updateCryptoBadge();
       document.getElementById('measureDate').value = state.measureDate || new Date().toISOString().slice(0, 10);
       document.getElementById('customerName').value = state.customerName || '';
       document.getElementById('customerBirthday').value = state.customerBirthday || '';
@@ -1190,7 +1296,6 @@
       renderCatalog();
     }
 
-    // STEP 1：サイズ確定処理（購入とは完全独立・履歴に自動保存）
     function setConfirmedSize(itemId, newSize) {
       const it = CATALOG.find(c => c.id === itemId);
       if (!it) return;
@@ -1210,7 +1315,6 @@
             prevSize: prevSize,
             newSize: newSize
           });
-          // すでに購入リストに入っている場合も確定サイズを連動
           state.orderLines.forEach(ln => {
             if (ln.itemId === itemId) ln.size = newSize;
           });
@@ -1222,7 +1326,6 @@
       renderHistoryList();
     }
 
-    // STEP 2：購入する場合のみ押す（色・点数指定）
     function addPurchaseItem(itemId, presetColor) {
       const it = CATALOG.find(c => c.id === itemId);
       if (!it) return;
@@ -1297,11 +1400,9 @@
         const mensBadge = it.isMens ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-sky-700 text-white mr-1">メンズ</span>` : '';
         const nonUnderBadge = it.isNonUnderwear ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-teal-700 text-white mr-1">下着以外</span>` : '';
 
-        // 確定済みサイズの規格説明を取得
         const matchedCand = recObj.candidates.find(c => c.size === confSize);
         const confSpecText = matchedCand ? matchedCand.spec : '';
 
-        // この商品の過去の確定サイズ変更ログ
         const itemLogs = (state.sizeHistory || []).filter(h => h.itemId === it.id);
         const itemLogHtml = itemLogs.length > 1 ? `
           <div class="text-[10px] text-amber-900 bg-amber-100/70 px-2.5 py-1 rounded-lg mt-1.5">
@@ -1309,8 +1410,6 @@
           </div>
         ` : '';
 
-        // 【STEP 1：サイズ確定エリア】
-        // 未確定または「サイズ変更」を押したときは候補＋規格を表示。確定済みなら「✓ 確定サイズ：〇〇」のみを大きく明確に表示！
         let step1Html = '';
         if (isConfirmed && !isEditing) {
           step1Html = `
@@ -1364,7 +1463,6 @@
           `;
         }
 
-        // 【STEP 2：購入する場合のみ（色・点数指定）】
         const step2Html = lines.length ? `
           <div class="mt-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-300 space-y-2">
             <div class="flex items-center justify-between">
@@ -1668,12 +1766,29 @@
       window.print();
     }
 
-    function exportJsonFile() {
+    function ensureCryptoPassword() {
+      let pass = (prefs.cryptoPassword || '').trim();
+      if (!pass) {
+        const input = prompt('個人情報保護のため、スタッフ共通の暗号化パスワードを設定してください（次回から自動記憶されます）：');
+        if (!input || !input.trim()) return null;
+        pass = input.trim();
+        prefs.cryptoPassword = pass;
+        savePrefs();
+      }
+      return pass;
+    }
+
+    async function exportEncryptedFile() {
+      const pass = ensureCryptoPassword();
+      if (!pass) {
+        alert('暗号化パスワードが未設定のため作成を中止しました。「⚙ 名前・暗号設定」から設定してください。');
+        return;
+      }
       try {
         saveState();
-        const jsonStr = JSON.stringify(state, null, 2);
-        const fileName = `BodyCheck_${(state.customerName || 'お客様').replace(/\s+/g, '_')}_${state.measureDate || 'data'}.json`;
-        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const encryptedStr = await encryptStateToPayload(state, pass);
+        const fileName = `BodyCheck_ENC_${(state.customerName || 'お客様').replace(/\s+/g, '_')}_${state.measureDate || 'data'}.json`;
+        const blob = new Blob([encryptedStr], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1682,51 +1797,83 @@
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
-        alert(`「${fileName}」を作成しました！\nダウンロードフォルダに保存されています。\n（※スマホ等で保存できない場合は、すぐ下の「📋 引き継ぎデータをコピー」を押してLINE等に貼り付けて送ってください）`);
+        alert(`🔒 暗号化ファイル「${fileName}」を作成しました！\n中身は暗号化されており、メモ帳等で開いても個人情報は読めません。`);
       } catch (err) {
-        alert('ファイル作成に失敗しました。すぐ下の「📋 引き継ぎデータをコピー」をご利用ください。');
+        alert('暗号化ファイルの作成に失敗しました。下の「🔒 暗号化データをコピー」をお試しください。');
       }
     }
 
-    async function copyShareDataToClipboard() {
-      saveState();
-      const jsonStr = JSON.stringify(state);
-      try {
-        await navigator.clipboard.writeText(jsonStr);
-        alert('引き継ぎデータをコピーしました！\nそのままLINEやメールのメッセージ欄に「貼り付け（ペースト）」して担当者へ送信してください。');
-      } catch (e) {
-        const ta = document.createElement('textarea');
-        ta.value = jsonStr;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        alert('引き継ぎデータをコピーしました！\nそのままLINEやメールに貼り付けて送信してください。');
+    async function copyEncryptedShareData() {
+      const pass = ensureCryptoPassword();
+      if (!pass) {
+        alert('暗号化パスワードが未設定のためコピーを中止しました。「⚙ 名前・暗号設定」から設定してください。');
+        return;
       }
+      try {
+        saveState();
+        const encryptedStr = await encryptStateToPayload(state, pass);
+        try {
+          await navigator.clipboard.writeText(encryptedStr);
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = encryptedStr;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        alert('🔒 暗号化データをコピーしました！\n中身は暗号化されているため、そのままLINEやメモ帳・Googleドライブに貼り付けて安全に共有できます。');
+      } catch (err) {
+        alert('暗号化コピーに失敗しました。');
+      }
+    }
+
+    function applyImportedData(parsed) {
+      state = { ...state, ...parsed };
+      if (!Array.isArray(state.orderLines)) state.orderLines = [];
+      if (!Array.isArray(state.concerns)) state.concerns = [];
+      if (!state.confirmedSizes || typeof state.confirmedSizes !== 'object') state.confirmedSizes = {};
+      if (!Array.isArray(state.sizeHistory)) state.sizeHistory = [];
+      if (state.managerName && !prefs.savedManagers.includes(state.managerName)) {
+        prefs.savedManagers.unshift(state.managerName);
+        savePrefs();
+      }
+      saveState();
+      renderAll();
     }
 
     function openPasteImportModal() { document.getElementById('pasteImportTextarea').value = ''; document.getElementById('pasteImportModal').classList.remove('hidden'); }
     function closePasteImportModal() { document.getElementById('pasteImportModal').classList.add('hidden'); }
-    function executePasteImport() {
+    async function executePasteImport() {
       const raw = document.getElementById('pasteImportTextarea').value.trim();
       if (!raw) { alert('データが貼り付けられていません。'); return; }
       try {
-        const parsed = JSON.parse(raw);
-        state = { ...state, ...parsed };
-        if (!Array.isArray(state.orderLines)) state.orderLines = [];
-        if (!Array.isArray(state.concerns)) state.concerns = [];
-        if (!state.confirmedSizes || typeof state.confirmedSizes !== 'object') state.confirmedSizes = {};
-        if (!Array.isArray(state.sizeHistory)) state.sizeHistory = [];
-        if (state.managerName && !prefs.savedManagers.includes(state.managerName)) { prefs.savedManagers.unshift(state.managerName); savePrefs(); }
-        saveState(); renderAll(); closePasteImportModal();
-        alert('データを取り込みました！');
+        const parsed = await decryptPayloadToState(raw);
+        applyImportedData(parsed);
+        closePasteImportModal();
+        alert('🔓 暗号化データを復号して取り込みました！');
       } catch (e) {
-        alert('データの形式が正しくありません。コピーした全文をそのまま貼り付けてください。');
+        alert('データの読み込みに失敗しました：' + (e.message || 'パスワードまたはデータ形式を確認してください。'));
       }
     }
 
-    function importJsonFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = { ...state, ...JSON.parse(ev.target.result) }; if (!Array.isArray(state.orderLines)) state.orderLines = []; if (!Array.isArray(state.concerns)) state.concerns = []; if (!state.confirmedSizes || typeof state.confirmedSizes !== 'object') state.confirmedSizes = {}; if (!Array.isArray(state.sizeHistory)) state.sizeHistory = []; if (state.managerName && !prefs.savedManagers.includes(state.managerName)) { prefs.savedManagers.unshift(state.managerName); savePrefs(); } saveState(); renderAll(); alert('データを読み込みました！'); } catch (err) { alert('読み込みに失敗しました。'); } }; r.readAsText(f); }
-    function resetCurrentCustomer() { if (!confirm('お客様情報をクリアして新規シートにしますか？（アドバイザー名と担当者リストは残ります）')) return; state = { measureDate: new Date().toISOString().slice(0, 10), customerName: '', customerBirthday: '', concerns: [], concernOtherText: '', customerMemo: '', advisorName: prefs.pinEnabled ? prefs.pinnedAdvisor : '', managerName: '', height: '', weight: '', current: {}, after: {}, confirmedSizes: {}, sizeHistory: [], orderLines: [], measurementHistory: [], pastPurchases: [] }; saveState(); renderAll(); }
+    function importJsonFile(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = async ev => {
+        try {
+          const parsed = await decryptPayloadToState(ev.target.result);
+          applyImportedData(parsed);
+          alert('🔓 暗号化ファイルを復号して読み込みました！');
+        } catch (err) {
+          alert('読み込みに失敗しました：' + (err.message || 'パスワードまたはファイルを確認してください。'));
+        }
+      };
+      r.readAsText(f);
+    }
+
+    function resetCurrentCustomer() { if (!confirm('お客様情報をクリアして新規シートにしますか？（アドバイザー名・担当者リスト・暗号化パスワードは残ります）')) return; state = { measureDate: new Date().toISOString().slice(0, 10), customerName: '', customerBirthday: '', concerns: [], concernOtherText: '', customerMemo: '', advisorName: prefs.pinEnabled ? prefs.pinnedAdvisor : '', managerName: '', height: '', weight: '', current: {}, after: {}, confirmedSizes: {}, sizeHistory: [], orderLines: [], measurementHistory: [], pastPurchases: [] }; saveState(); renderAll(); }
 
     function enterDemoMode() {
       if (isDemoMode) return; saveState(); savedRealState = JSON.parse(JSON.stringify(state)); isDemoMode = true;
